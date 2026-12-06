@@ -1665,6 +1665,84 @@ async function adminExpirySend(req, env) {
   return json({ ok: true, ...(await sendExpiryNotices(env)) });
 }
 
+/* ---------- resúmenes (dashboards) ---------- */
+const mondayOfIso = (iso) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d, 12)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
+// Resumen de la alumna: semanas seguidas entrenando (≥2 días por semana), plan, próxima sesión, mayor avance de fuerza y últimas medidas.
+async function mySummary(req, env) {
+  const user = await currentUser(req, env);
+  if (!user) return fail(401, 'No has iniciado sesión.');
+  const today = todayCL(env), thisMon = mondayOfIso(today);
+  const { results: days } = await env.DB.prepare("SELECT DISTINCT logged_on FROM training_logs WHERE user_id = ? AND set_type = 'work' AND logged_on >= ? ORDER BY logged_on").bind(user.id, addDays(thisMon, -7 * 26)).all();
+  const perWeek = new Map();
+  for (const r of days) { const w = mondayOfIso(r.logged_on); perWeek.set(w, (perWeek.get(w) || 0) + 1); }
+  const NEED = 2;
+  let streak = 0, w = thisMon;
+  if ((perWeek.get(w) || 0) >= NEED) streak++;
+  for (w = addDays(thisMon, -7); (perWeek.get(w) || 0) >= NEED; w = addDays(w, -7)) streak++;
+  const weekDays = days.filter((r) => r.logged_on >= thisMon && r.logged_on <= today).map((r) => (new Date(r.logged_on + 'T12:00:00Z').getUTCDay() + 6) % 7);
+  const plan = (await activePlan(env, user.id, today)) || (await planOf(env, user.id));
+  let planOut = null;
+  if (plan) planOut = { modality: plan.modality, end_date: plan.end_date, total: plan.sessions_total, used: plan.modality === 'presencial' ? await usedSessions(env, plan.id) : null };
+  const next = await env.DB.prepare("SELECT day, time, sede, status FROM bookings WHERE user_id = ? AND status IN ('requested','confirmed') AND day >= ? ORDER BY day, time LIMIT 1").bind(user.id, today).first();
+  const prog = await progressFor(env, user.id);
+  let best = null;
+  for (const e of prog.exercises) {
+    if (e.weeks.length < 2) continue;
+    const from = e.weeks[0].kg, to = e.weeks[e.weeks.length - 1].kg, gain = Math.round((to - from) * 10) / 10;
+    if (gain > 0 && (!best || gain > best.gain)) best = { name: e.name, unit: e.unit, from, to, gain, weeks: e.weeks.slice(-8).map((x) => x.kg), nweeks: e.weeks.length };
+  }
+  const { results: meas } = await env.DB.prepare('SELECT measured_on, weight_kg, fat_pct, muscle_kg FROM measurements WHERE user_id = ? ORDER BY measured_on DESC, id DESC LIMIT 2').bind(user.id).all();
+  return json({ ok: true, need: NEED, streak, weekDays, plan: planOut, next: next || null, best, measures: meas.length ? { last: meas[0], prev: meas[1] || null } : null });
+}
+
+// Resumen de Yohi: cifras del mes, sesiones por semana, adherencia, horas más pedidas y a quién mirar.
+async function adminSummary(req, env) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  const today = todayCL(env), thisMon = mondayOfIso(today);
+  const monthStart = today.slice(0, 8) + '01', prevStart = addMonths(monthStart, -1);
+  const one = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first()) || {};
+  const active = (await one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND status = 'active'")).n || 0;
+  const newMonth = (await one("SELECT COUNT(*) n FROM users WHERE role = 'student' AND status = 'active' AND created_at >= ?", monthStart)).n || 0;
+  const sesMonth = (await one("SELECT COUNT(*) n FROM bookings WHERE status = 'done' AND day >= ? AND day <= ?", monthStart, today)).n || 0;
+  const sesPrev = (await one("SELECT COUNT(*) n FROM bookings WHERE status = 'done' AND day >= ? AND day < ?", prevStart, monthStart)).n || 0;
+  const from8 = addDays(thisMon, -7 * 7);
+  const { results: wk } = await env.DB.prepare("SELECT day FROM bookings WHERE status = 'done' AND day >= ? AND day <= ?").bind(from8, today).all();
+  const weekly = Array.from({ length: 8 }, (_, i) => ({ week: addDays(from8, i * 7), n: 0 }));
+  for (const r of wk) { const i = Math.floor(dayGap(from8, r.day) / 7); if (weekly[i]) weekly[i].n++; }
+  // Renovaciones: de los planes que terminaron en los últimos 30 días, cuántos ya tienen uno nuevo.
+  const { results: ended } = await env.DB.prepare(
+    `SELECT p.id, EXISTS (SELECT 1 FROM plans q WHERE q.user_id = p.user_id AND q.id > p.id AND q.end_date > p.end_date) AS renewed
+       FROM plans p JOIN users u ON u.id = p.user_id WHERE u.role = 'student' AND u.status = 'active' AND p.end_date >= ? AND p.end_date <= ?`,
+  ).bind(addDays(today, -30), today).all();
+  const renew = { done: ended.filter((r) => r.renewed).length, total: ended.length };
+  // Planes por vencer (7 días) y estudiantes con registros
+  const { results: latest } = await env.DB.prepare(
+    `SELECT u.id, u.name, p.id AS plan_id, p.modality, p.sessions_total, p.end_date,
+            EXISTS (SELECT 1 FROM renewals r WHERE r.user_id = u.id AND r.status = 'pending') AS has_pending,
+            (SELECT MAX(logged_on) FROM training_logs t WHERE t.user_id = u.id AND t.set_type = 'work') AS last_log
+       FROM users u JOIN plans p ON p.id = (SELECT id FROM plans WHERE user_id = u.id ORDER BY end_date DESC, id DESC LIMIT 1)
+      WHERE u.role = 'student' AND u.status = 'active'`,
+  ).all();
+  const vigentes = latest.filter((r) => r.end_date >= today);
+  const expiring = vigentes.filter((r) => dayGap(today, r.end_date) <= 7).sort((a, b) => a.end_date.localeCompare(b.end_date));
+  const vigIds = new Set(vigentes.map((r) => r.id));
+  const logging = async (a, b) => (await env.DB.prepare("SELECT DISTINCT user_id FROM training_logs WHERE set_type = 'work' AND logged_on >= ? AND logged_on <= ?").bind(a, b).all()).results.filter((r) => vigIds.has(r.user_id)).length;
+  const activeNow = await logging(addDays(today, -6), today), activePrev = await logging(addDays(today, -13), addDays(today, -7));
+  const { results: hm } = await env.DB.prepare("SELECT day FROM bookings WHERE status IN ('confirmed','done') AND day >= ? AND day <= ?").bind(addDays(today, -56), today).all();
+  const heat = [0, 0, 0, 0, 0, 0, 0];
+  for (const r of hm) heat[(new Date(r.day + 'T12:00:00Z').getUTCDay() + 6) % 7]++;
+  const attention = [];
+  for (const r of expiring.slice(0, 4)) {
+    const left = r.modality === 'presencial' ? Math.max(0, r.sessions_total - (await usedSessions(env, r.plan_id))) : null;
+    attention.push({ kind: 'expiring', id: r.id, name: r.name, days: dayGap(today, r.end_date), left });
+  }
+  for (const r of vigentes.filter((x) => !x.last_log || dayGap(x.last_log, today) >= 6).sort((a, b) => (a.last_log || '').localeCompare(b.last_log || '')).slice(0, 3)) attention.push({ kind: 'quiet', id: r.id, name: r.name, since: r.last_log ? dayGap(r.last_log, today) : null });
+  const { results: miles } = await env.DB.prepare("SELECT n.user_id AS id, u.name, n.title FROM coach_notes n JOIN users u ON u.id = n.user_id WHERE n.kind = 'milestone' AND u.status = 'active' AND n.created_at >= ? ORDER BY n.id DESC LIMIT 2").bind(addDays(today, -7) + ' 00:00:00').all();
+  for (const r of miles) attention.push({ kind: 'milestone', id: r.id, name: r.name, title: r.title });
+  return json({ ok: true, today, active, newMonth, sesMonth, sesPrev, weekly, renew, expiring: expiring.length, expiringNoReceipt: expiring.filter((r) => !r.has_pending).length,
+    logging: { now: activeNow, prev: activePrev, of: vigentes.length }, heat, attention });
+}
+
 /* ---------- entrada ---------- */
 export default {
   // Cada día (ver wrangler.jsonc): avisa por correo a quienes les vence el plan.
@@ -1730,6 +1808,8 @@ export default {
         case 'POST /api/admin/measurement': return await adminAddMeasurement(req, env);
         case 'POST /api/admin/measurement/delete': return await adminDeleteMeasurement(req, env);
         case 'POST /api/admin/plan': return await adminPlan(req, env);
+        case 'GET /api/summary': return await mySummary(req, env);
+        case 'GET /api/admin/summary': return await adminSummary(req, env);
         case 'GET /api/admin/expiry-notices': return await adminExpiryList(req, env);
         case 'POST /api/admin/expiry-notices/send': return await adminExpirySend(req, env);
         case 'POST /api/admin/sessions/adjust': return await adminAdjustSessions(req, env, ctx);

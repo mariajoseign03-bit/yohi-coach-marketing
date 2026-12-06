@@ -158,7 +158,35 @@
 
   // ---- Progreso: evolución, PRs, notas de Yohi y mediciones ----
   const evoHolder = el('div'), prHolder = el('div'), notesHolder = el('div'), anamBox = el('section', { class: 'card', id: 'anamnesis', style: 'display:grid;gap:12px' });
-  const progBox = el('div', { class: 'panel' }, evoHolder, prHolder, notesHolder, anamBox, medBox);
+  const summaryHolder = el('div', { class: 'dsh' });
+  const progBox = el('div', { class: 'panel' }, summaryHolder, evoHolder, prHolder, notesHolder, anamBox, medBox);
+  // ---- Mi resumen: semanas seguidas, plan, fuerza y medidas (se calcula en el servidor con tus propios registros) ----
+  function summaryCard(d) {
+    const kids = [];
+    const DN = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], todayIdx = (new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date()) + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const sub = d.streak > 0 ? 'Entrenaste al menos ' + d.need + ' veces por semana. ¡Eso es entrenar con propósito!' : 'Entrena ' + d.need + ' días esta semana y empiezas tu racha.';
+    kids.push(el('section', { class: 'pc streak' }, el('h3', {}, d.streak > 0 ? '🔥 Llevas ' + d.streak + (d.streak === 1 ? ' semana seguida' : ' semanas seguidas') : '💗 Esta semana empieza tu racha'), el('p', { class: 'sub' }, sub),
+      el('div', { class: 'wk', 'aria-label': 'Días que entrenaste esta semana' }, ...DN.map((x, i) => el('i', { class: (d.weekDays.includes(i) ? 'on' : '') + (i === todayIdx ? ' today' : '') }, x)))));
+    const tiles = [];
+    if (d.plan) {
+      const pl = d.plan, p = pl.modality === 'presencial' && pl.total ? el('div', { class: 'row2' }, dshRing(pl.used / pl.total, pl.used + '/' + pl.total), el('div', {}, el('b', {}, pl.used + ' de ' + pl.total), el('p', { class: 'sub', style: 'margin:2px 0 0' }, 'sesiones usadas')))
+        : el('div', { class: 'big', style: 'font-size:34px' }, 'Online');
+      tiles.push(el('section', { class: 'pc' }, el('h3', {}, 'Mi plan'), p, el('p', { class: 'sub', style: 'margin:0' }, 'Vence el ' + fmtDate(pl.end_date))));
+    }
+    if (d.next) tiles.push(el('section', { class: 'pc' }, el('h3', {}, 'Próxima sesión'), el('div', { class: 'next-day' }, dayLabel(d.next.day)), el('div', { class: 'big', style: 'font-size:38px' }, d.next.time), el('p', { class: 'sub', style: 'margin:0' }, (SEDE_NOMBRE[d.next.sede] || '') + (d.next.status === 'requested' ? ' · por confirmar' : ' · confirmada'))));
+    if (tiles.length) kids.push(el('div', { class: 'grid2' }, ...tiles));
+    if (d.best) kids.push(el('section', { class: 'pc' }, el('h3', {}, '💪 Mi mayor avance: ' + d.best.name), el('p', { class: 'sub' }, 'Peso máximo por semana (' + d.best.unit + ')'), dshLine(d.best.weeks, d.best.unit),
+      el('p', { style: 'margin:0' }, el('span', { class: 'pill g' }, '+' + dshNum(d.best.gain) + ' ' + d.best.unit + ' en ' + d.best.nweeks + ' semanas'))));
+    if (d.measures) {
+      const m = d.measures.last, pv = d.measures.prev;
+      const row = (name, v, p, unit) => v == null ? '' : el('div', { class: 'rowl' }, el('span', {}, name), el('span', {}, el('b', {}, dshNum(v) + ' ' + unit), ...(pv && p != null && p !== v ? [' ', el('span', { class: 'pill n' }, (v > p ? '▲ ' : '▼ ') + dshNum(Math.abs(v - p)))] : [])));
+      kids.push(el('section', { class: 'pc' }, el('h3', {}, '📏 Mis medidas'), row('Peso', m.weight_kg, pv && pv.weight_kg, 'kg'), row('Músculo', m.muscle_kg, pv && pv.muscle_kg, 'kg'), row('Grasa corporal', m.fat_pct, pv && pv.fat_pct, '%'),
+        el('p', { class: 'sub', style: 'margin:0' }, 'Última medición: ' + fmtDate(m.measured_on) + '. Solo las ves tú y Yohi.')));
+    }
+    return kids;
+  }
+  api('/api/summary').then((r) => { if (r.ok) summaryHolder.replaceChildren(...summaryCard(r.data)); });
+
   async function renderProgress() {
     const [pg, nt] = await Promise.all([api('/api/progress'), api('/api/notes')]);
     const data = pg.ok ? pg.data.exercises : [];

@@ -242,3 +242,29 @@ function anamnesisForm(data, save, viewer) {
 }
 
 sparkles();
+
+/* Gráficos simples en SVG para los resúmenes (solo reciben números). */
+function dshSvg(html) { const w = document.createElement('div'); w.innerHTML = html; return w.firstElementChild; }
+function dshBars(vals, labels, hi) {
+  const w = 520, h = 130, m = Math.max(1, ...vals), bw = w / vals.length;
+  return dshSvg('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" role="img" aria-label="Sesiones por semana">' + vals.map((v, i) => {
+    const bh = v / m * (h - 36), x = i * bw + bw * 0.18, cx = x + bw * 0.32;
+    return '<rect x="' + x.toFixed(1) + '" y="' + (h - 20 - bh).toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + Math.max(bh, 2).toFixed(1) + '" rx="6" fill="' + (i === hi ? '#FF4FA3' : 'rgba(255,79,163,.35)') + '"/>'
+      + '<text x="' + cx.toFixed(1) + '" y="' + (h - 25 - bh).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#FFF9FC">' + v + '</text>'
+      + '<text x="' + cx.toFixed(1) + '" y="' + (h - 4) + '" text-anchor="middle" font-size="11" fill="#A7A7A7">' + labels[i] + '</text>';
+  }).join('') + '</svg>');
+}
+function dshRing(p, txt) {
+  const r = 34, c = 2 * Math.PI * r, q = Math.max(0, Math.min(1, p));
+  return dshSvg('<svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="' + txt + '"><circle cx="46" cy="46" r="' + r + '" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle cx="46" cy="46" r="' + r + '" fill="none" stroke="#FF4FA3" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * q).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 46 46)"/><text x="46" y="52" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="21" fill="#FFF9FC">' + txt + '</text></svg>');
+}
+function dshLine(pts, unit) {
+  const w = 520, h = 150, n = pts.length, lo = Math.min(...pts) - 3, hi = Math.max(...pts) + 3;
+  const xs = pts.map((_, i) => 40 + i * (w - 80) / Math.max(1, n - 1)), ys = pts.map((p) => h - 28 - (p - lo) / (hi - lo || 1) * (h - 54));
+  const path = xs.map((x, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + ys[i].toFixed(1)).join(' ');
+  return dshSvg('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" role="img" aria-label="Evolución de tu peso máximo"><path d="' + path + ' L' + xs[n - 1].toFixed(1) + ' ' + (h - 24) + ' L' + xs[0].toFixed(1) + ' ' + (h - 24) + ' Z" fill="rgba(255,79,163,.16)"/><path d="' + path + '" fill="none" stroke="#FF4FA3" stroke-width="3.5" stroke-linejoin="round"/>'
+    + xs.map((x, i) => '<circle cx="' + x.toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="4.5" fill="#FF4FA3"/>').join('')
+    + '<text x="' + xs[0].toFixed(1) + '" y="' + (ys[0] - 12).toFixed(1) + '" font-size="13" font-weight="800" fill="#A7A7A7">' + pts[0] + ' ' + unit + '</text>'
+    + '<text x="' + xs[n - 1].toFixed(1) + '" y="' + (ys[n - 1] - 12).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="800" fill="#FFF9FC">' + pts[n - 1] + ' ' + unit + '</text></svg>');
+}
+const dshNum = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
