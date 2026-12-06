@@ -167,3 +167,31 @@ ${box ? `<div style="border:2px solid #FF4FA3;border-radius:14px;padding:16px 18
 </div></div></body></html>`;
   return { subject, text, html };
 }
+
+// Aviso al alumno cuando su plan está por vencer (kind 'soon') o venció hace poco ('expired'). Cálido, sin culpa; lleva solo nombre de pila, fecha y sesiones.
+export function expiryEmail({ kind, name, end, days, left, total, modality, site = 'https://yohicoach.cl' }) {
+  const first = String(name || '').trim().split(/\s+/)[0] || 'hola';
+  const soon = kind === 'soon';
+  const when = days <= 0 ? 'hoy' : days === 1 ? 'mañana' : `en ${days} días`;
+  const subject = soon ? (days <= 0 ? 'Tu plan vence hoy 💗' : `Tu plan vence ${when} 💗`) : 'Tu plan terminó: ¿seguimos entrenando? 💗';
+  const lead = soon
+    ? `Te escribimos con cariño para contarte que tu plan con Yohi vence ${when}. Si quieres seguir sin pausas, ya puedes renovarlo.`
+    : 'Tu plan con Yohi ya terminó. Cuando quieras retomar, aquí te esperamos para seguir entrenando con propósito.';
+  const box = `${soon ? 'Vigente hasta el' : 'Terminó el'} ${dayText(end)}`;
+  const sess = modality === 'presencial' && soon && Number.isInteger(left) && Number.isInteger(total)
+    ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${total} ${total === 1 ? 'sesión' : 'sesiones'} por usar.` : '';
+  const tail = 'Renovar es simple: haces la transferencia, subes tu comprobante en tu portal y Yohi lo revisa. Si tienes dudas, escríbele por WhatsApp.';
+  const btn = 'Renovar mi plan', link = `${site}/alumnos#renovar`;
+  const text = `Hola, ${first}.\n\n${lead}\n\n${box}${sess ? '\n' + sess : ''}\n\n${tail}\n\n${btn}: ${link}`;
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f6f1f4;font-family:Arial,Helvetica,sans-serif;color:#111">
+<div style="max-width:520px;margin:0 auto;padding:24px 16px">
+${logoHeader(site)}
+<div style="background:#fff;border-radius:0 0 18px 18px;padding:26px 24px">
+<p style="margin:0 0 14px;font-size:17px">Hola, <b>${esc(first)}</b></p>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.5">${esc(lead)}</p>
+<div style="border:2px solid #FF4FA3;border-radius:14px;padding:16px 18px;margin:0 0 18px;background:#fff5fa"><div style="font-size:17px;font-weight:800;line-height:1.35">${esc(box)}</div>${sess ? `<div style="font-size:14px;margin-top:6px;color:#444">${esc(sess)}</div>` : ''}</div>
+<p style="margin:0 0 22px;font-size:14px;line-height:1.5;color:#444">${esc(tail)}</p>
+<a href="${esc(link)}" style="display:inline-block;background:#FF4FA3;color:#111;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:14px 26px;border-radius:999px">${esc(btn)}</a>
+</div></div></body></html>`;
+  return { subject, text, html };
+}

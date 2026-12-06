@@ -1,5 +1,5 @@
 import { gcalConfigured, gcalCreate, gcalDelete } from './gcal.js';
-import { mailConfigured, mailConfig, bookingEmail, resetEmail, renewalEmail, adjustEmail, sendMail } from './mail.js';
+import { mailConfigured, mailConfig, bookingEmail, resetEmail, renewalEmail, adjustEmail, expiryEmail, sendMail } from './mail.js';
 // Portal de alumnos de Yohi Coach — API sobre Cloudflare Workers + D1.
 // Solo atiende /api/*; el resto del sitio lo sirven los archivos estáticos (ASSETS).
 
@@ -232,7 +232,6 @@ async function login(req, env, url) {
 /* ---------- renovaciones: el alumno sube el comprobante de su transferencia y Yohi lo revisa ---------- */
 const planOf = (env, userId) => env.DB.prepare('SELECT id, modality, sede, sessions_total, start_date, end_date FROM plans WHERE user_id = ? ORDER BY id DESC LIMIT 1').bind(userId).first();
 const bankInfo = async (env) => { const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'bank_info'").first(); return r ? r.value : ''; };
-const dayDiff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
 const siteOf = (env) => (mailConfig(env) || { site: 'https://yohicoach.cl' }).site;
 
 // Alumno: su plan (con días y sesiones), sus renovaciones y los datos para transferir que dejó Yohi.
@@ -1619,8 +1618,59 @@ async function adminPlan(req, env) {
   return json({ ok: true, end, cancelled: modality === 'online' ? active.length : 0 });
 }
 
+/* ---------- avisos de vencimiento ---------- */
+const NOTICE_SOON_DAYS = 7, NOTICE_EXPIRED_DAYS = 3;
+const dayGap = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
+// Alumnos activos cuyo último plan vence en ≤7 días (o venció hace ≤3), sin renovación en trámite y sin aviso previo de ese tipo.
+async function expiryTargets(env, today) {
+  const { results } = await env.DB.prepare(
+    `SELECT u.id AS user_id, u.name, u.email, p.id AS plan_id, p.modality, p.sessions_total, p.end_date
+       FROM users u JOIN plans p ON p.user_id = u.id
+      WHERE u.role = 'student' AND u.status = 'active' AND u.email != ''
+        AND p.id = (SELECT id FROM plans WHERE user_id = u.id ORDER BY end_date DESC, id DESC LIMIT 1)
+        AND p.end_date >= ? AND p.end_date <= ?
+        AND NOT EXISTS (SELECT 1 FROM renewals r WHERE r.user_id = u.id AND r.status = 'pending')`,
+  ).bind(addDays(today, -NOTICE_EXPIRED_DAYS), addDays(today, NOTICE_SOON_DAYS)).all();
+  const out = [];
+  for (const r of results) {
+    const days = dayGap(today, r.end_date);
+    const kind = days >= 0 ? 'soon' : 'expired';
+    const seen = await env.DB.prepare('SELECT 1 AS x FROM expiry_notices WHERE plan_id = ? AND kind = ?').bind(r.plan_id, kind).first();
+    if (!seen) out.push({ ...r, kind, days });
+  }
+  return out;
+}
+async function sendExpiryNotices(env) {
+  const today = todayCL(env);
+  const targets = await expiryTargets(env, today);
+  if (!mailConfigured(env)) return { configured: false, found: targets.length, sent: 0, failed: 0 };
+  let sent = 0, failed = 0;
+  for (const t of targets) {
+    const left = t.modality === 'presencial' ? Math.max(0, t.sessions_total - (await usedSessions(env, t.plan_id))) : null;
+    const mail = expiryEmail({ kind: t.kind, name: t.name, end: t.end_date, days: t.days, left, total: t.sessions_total, modality: t.modality, site: siteOf(env) });
+    if ((await sendMail(env, { to: t.email, ...mail })) === 'ok') {
+      await env.DB.prepare('INSERT OR IGNORE INTO expiry_notices (plan_id, kind) VALUES (?, ?)').bind(t.plan_id, t.kind).run();
+      sent++;
+    } else failed++;
+  }
+  return { configured: true, found: targets.length, sent, failed };
+}
+async function adminExpiryList(req, env) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  const list = await expiryTargets(env, todayCL(env));
+  return json({ ok: true, configured: mailConfigured(env), list: list.map((t) => ({ name: t.name, end_date: t.end_date, kind: t.kind, days: t.days })) });
+}
+async function adminExpirySend(req, env) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  return json({ ok: true, ...(await sendExpiryNotices(env)) });
+}
+
 /* ---------- entrada ---------- */
 export default {
+  // Cada día (ver wrangler.jsonc): avisa por correo a quienes les vence el plan.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendExpiryNotices(env).catch((e) => console.error('expiry', e.message)));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -1680,6 +1730,8 @@ export default {
         case 'POST /api/admin/measurement': return await adminAddMeasurement(req, env);
         case 'POST /api/admin/measurement/delete': return await adminDeleteMeasurement(req, env);
         case 'POST /api/admin/plan': return await adminPlan(req, env);
+        case 'GET /api/admin/expiry-notices': return await adminExpiryList(req, env);
+        case 'POST /api/admin/expiry-notices/send': return await adminExpirySend(req, env);
         case 'POST /api/admin/sessions/adjust': return await adminAdjustSessions(req, env, ctx);
         case 'POST /api/admin/routine': return await adminRoutine(req, env);
         case 'POST /api/admin/routine/delete': return await adminDeleteRoutine(req, env);

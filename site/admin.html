@@ -878,6 +878,31 @@
       : el('span', { class: 'chip mute' }, 'Online' + (daysLeft(s.end_date) <= 7 ? ' · vence en ' + daysLeft(s.end_date) + (daysLeft(s.end_date) === 1 ? ' día' : ' días') : ''));
 
     // --- Hoy: lo urgente, las sesiones del día y a quién mirar ---
+    // Aviso por correo a quienes les vence (o venció) el plan. El envío automático es diario; este botón lo adelanta.
+    function expiryCard() {
+      const box = el('section', { class: 'card', style: 'display:grid;gap:10px' });
+      const msg = el('p', { class: 'muted', role: 'status', style: 'margin:0;font-size:13.5px' });
+      const paint = (d) => {
+        if (!d.list.length) { box.replaceChildren(el('strong', {}, 'Avisos de vencimiento'), el('p', { class: 'muted', style: 'margin:0;font-size:13.5px' }, 'Nadie está pendiente de aviso. Cada día se avisa solo, por correo, a quien le vence el plan en 7 días o menos.')); return; }
+        const go = el('button', { class: 'btn', type: 'button' }, '✉️ Avisar a ' + d.list.length + (d.list.length === 1 ? ' alumno' : ' alumnos') + ' por correo');
+        go.onclick = async () => {
+          go.disabled = true; go.textContent = 'Enviando…';
+          const r = await api('/api/admin/expiry-notices/send', {});
+          if (!r.ok) { go.disabled = false; go.textContent = 'Reintentar'; msg.textContent = r.data.error || 'No se pudo enviar.'; return; }
+          const x = r.data;
+          go.textContent = !x.configured ? 'El correo de aviso no está conectado' : '✓ Enviados: ' + x.sent + (x.failed ? ' · con error: ' + x.failed : '');
+          if (x.configured && x.sent) setTimeout(() => api('/api/admin/expiry-notices').then((q) => q.ok && paint(q.data)), 1200);
+        };
+        box.replaceChildren(el('strong', {}, 'Avisos de vencimiento'),
+          el('p', { class: 'muted', style: 'margin:0;font-size:13.5px' }, 'Estas personas todavía no reciben el correo. Cada día se les avisa solo; con el botón se adelanta.'),
+          el('ul', { class: 'ses-list' }, ...d.list.map((t) => el('li', {}, el('strong', { style: 'flex:1;min-width:0' }, t.name),
+            el('span', { class: 'chip ' + (t.kind === 'soon' ? 'gold' : 'mute') }, t.kind === 'expired' ? 'Venció' : t.days === 0 ? 'Vence hoy' : t.days === 1 ? 'Vence mañana' : 'Vence en ' + t.days + ' días')))),
+          go, msg);
+      };
+      api('/api/admin/expiry-notices').then((r) => { if (r.ok) paint(r.data); });
+      return box;
+    }
+
     function hoyView() {
       const bk = ag.ok ? ag.data.bookings : [];
       const todays = bk.filter((b) => b.day === today && b.status !== 'rejected').sort((x, y) => x.time.localeCompare(y.time));
@@ -909,6 +934,7 @@
         tmr.length ? el('section', { class: 'card' }, el('ul', { class: 'ses-day' }, ...tmr.map(sessRow))) : '',
         expiring.length ? el('h2', {}, 'Planes por vencer') : '',
         expiring.length ? el('section', { class: 'card', style: 'padding:6px 18px' }, el('div', { class: 'list stu-list' }, ...expiring.map((s) => stuRow(s, dl(s))))) : '',
+        expiring.length ? expiryCard() : '',
         quiet.length ? el('h2', {}, 'Sin registrar entrenamientos') : '',
         quiet.length ? el('section', { class: 'card', style: 'padding:6px 18px' }, el('div', { class: 'list stu-list' }, ...quiet.map((s) => stuRow(s, rel(s.last_log))))) : '',
       ];
