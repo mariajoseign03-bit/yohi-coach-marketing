@@ -767,6 +767,12 @@ body.rc-noscroll{ overflow:hidden }
 .bd-flip::after{ content:''; position:absolute; left:18%; right:18%; bottom:-14px; height:16px; border-radius:50%;
   background:radial-gradient(50% 50%,rgba(255,79,163,.45),transparent 70%); transform:scaleX(calc(1 - var(--bd-giro)*.35)); opacity:calc(.5 + var(--bd-giro)*.4) }
 .bd-hint{ margin:10px 0 0; text-align:center; font-size:12.5px }
+.b3-host{ display:none; width:min(320px,82vw); touch-action:pan-y }
+.b3-host.b3-drag{ touch-action:none }
+.b3-cv{ display:block; width:100%; height:auto; cursor:grab }
+.b3-host.b3-drag .b3-cv{ cursor:grabbing }
+.bd-stage.b3-on .bd-flip{ display:none }
+.bd-stage.b3-on .b3-host{ display:block }
 .bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
 .bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
 .bd-svg{ display:block; width:100%; height:auto }

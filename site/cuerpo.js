@@ -82,12 +82,14 @@
     const stage = el('div', { class: 'bd-stage' });
     const flip = el('div', { class: 'bd-flip' });
     const faceF = el('div', { class: 'bd-face' }), faceB = el('div', { class: 'bd-face bd-back' });
-    flip.append(faceF, faceB); stage.append(flip);
+    const host3 = el('div', { class: 'b3-host' });
+    flip.append(faceF, faceB); stage.append(flip, host3);
+    let tres = null;  // cuerpo en 3D; si el aparato no puede, se queda la lámina que gira.
     const chipRow = el('div', { class: 'bd-chips' });
     const panel = el('div', { class: 'bd-panel' });
-    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => girar(rot + 180) }, 'Girar');
+    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => (tres ? tres.girar(Math.PI) : girar(rot + 180)) }, 'Girar');
     const sideLab = el('span', { class: 'bd-side' }, 'Frente');
-    const hint = el('p', { class: 'bd-hint muted' }, 'Desliza el cuerpo para girarlo');
+    const hint = el('p', { class: 'bd-hint muted' }, 'Arrastra el cuerpo para girarlo');
 
     // Giro: la figura da la vuelta de verdad. Se puede arrastrar con el dedo y al soltar
     // se acomoda sola al frente o a la espalda, el que quede más cerca.
@@ -136,6 +138,7 @@
           grp.setAttribute('aria-pressed', state.sel === key ? 'true' : 'false');
         }
       }
+      if (tres) tres.pintar(d.groups, state.sel);
       sideLab.textContent = state.back ? 'Espalda' : 'Frente';
       const vis = groups.filter((g) => g.view === (state.back ? 'espalda' : 'frente'));
       chipRow.replaceChildren(...vis.map((g) => el('button', {
@@ -148,7 +151,9 @@
     function pick(key) {
       state.sel = state.sel === key ? null : key;
       const g = d.groups.find((x) => x.key === key);
-      if (state.sel && g && g.view && g.key !== 'otros' && (g.view === 'espalda') !== state.back) girar(rot + 180);
+      if (state.sel && g && g.view && g.key !== 'otros' && (g.view === 'espalda') !== state.back) {
+        if (tres) tres.aLado(g.view === 'espalda'); else girar(rot + 180);
+      }
       draw(); fill();
       if (state.sel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
@@ -197,6 +202,16 @@
     }
 
     draw(); fill();
+    // El 3D se arma aparte: si el aparato no lo soporta, la tarjeta sigue funcionando con la lámina.
+    if (window.body3D) {
+      window.body3D(host3, {
+        onPick: pick,
+        onLado: (b) => { if (b !== state.back) { state.back = b; draw(); } },
+      }).then((api) => {
+        tres = api; stage.classList.add('b3-on'); hint.textContent = 'Arrastra el cuerpo para girarlo 360°';
+        api.pintar(d.groups, state.sel);
+      }).catch(() => { /* se queda la lámina */ });
+    }
     return el('section', { class: 'card bd' },
       el('div', { class: 'bd-top' },
         el('div', {}, el('span', { class: 'kick' }, 'Mi cuerpo'),
