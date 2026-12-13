@@ -743,5 +743,8 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 .rc-hint{ margin:-4px 0 0; font-size:12.5px; text-align:center }
 .rc-row2{ display:grid; grid-template-columns:1fr 1fr; gap:8px }
 .rc-row2 .btn{ width:100%; padding:0 8px; white-space:nowrap; font-size:12px; letter-spacing:.03em }
+.rc-file{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none }
+.rc-pick{ width:100% }
+.rc-range{ width:100%; min-height:44px; padding:0; background:transparent; border:0; accent-color:var(--accent) }
 .rc-status{ margin:0; min-height:1.2em; font-size:13px }
 @media (max-width:560px){ .rc-body{ grid-template-columns:1fr; justify-items:center } .rc-ctl{ width:100% } }
