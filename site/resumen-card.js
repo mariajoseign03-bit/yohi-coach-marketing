@@ -4,6 +4,8 @@
    Solo lleva datos de entrenamiento (series, kilos, récords); nunca medidas del cuerpo ni datos de salud. */
 (function () {
   const W = 1080, H = 1920, M = 80; // lienzo y margen lateral
+  // Poner su propia foto queda guardado hasta que Yohi lo autorice: con FOTO = true vuelve a aparecer.
+  const FOTO = false;
   const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
   const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
   const ANTON = 'Anton, Impact, "Arial Narrow", sans-serif', MONT = 'Montserrat, system-ui, -apple-system, sans-serif', SCRIPT = 'Yellowtail, cursive';
@@ -399,8 +401,7 @@
         el('div', { class: 'rc-frame' }, img),
         el('div', { class: 'rc-ctl' },
           el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Estilo'), el('div', { class: 'rc-themes' }, ...ORDEN.map((k) => themeBtns[k]))),
-          el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Foto (opcional)'), photoBtns),
-          fileIn, photoRow,
+          ...(FOTO ? [el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Foto (opcional)'), photoBtns), fileIn, photoRow] : []),
           el('label', { class: 'rc-check', for: 'rc-name' }, nameBox, el('span', {}, 'Mostrar mi nombre')),
           el('button', { class: 'btn rc-share', type: 'button', onclick: share }, 'Compartir'),
           el('p', { class: 'rc-hint muted' }, 'Se abre el menú de tu teléfono: Instagram, WhatsApp o donde quieras.'),
@@ -408,7 +409,7 @@
             el('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (blob) save(); else paint().then(() => save()); } }, 'Guardar imagen'),
             el('button', { class: 'btn ghost small', type: 'button', onclick: copyText }, 'Copiar texto')),
           status)),
-      el('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'La imagen y la foto se quedan en tu teléfono: no se suben a ninguna parte ni las ve Yohi. Nada se publica hasta que tú la compartas.'));
+      el('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, (FOTO ? 'La imagen y la foto se quedan en tu teléfono: no se suben a ninguna parte ni las ve Yohi. Nada se publica hasta que tú la compartas.' : 'La imagen se crea en tu teléfono y solo muestra tu entrenamiento. No se publica nada hasta que tú la compartas.')));
   };
   window.resumenCardRender = render; // para pruebas
 })();

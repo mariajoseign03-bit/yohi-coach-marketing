@@ -1804,11 +1804,10 @@ async function muscleOverrides(env) {
 }
 const muscleOf = (name, over) => over.get(nameKey(name)) || guessMuscle(name);
 
-// Alumna: su cuerpo por zonas. Devuelve lo de la rutina vigente y el historial de cada zona.
-async function myBody(req, env) {
-  const user = await currentUser(req, env);
-  if (!user) return fail(401, 'No has iniciado sesión.');
+// Arma el cuerpo por zonas de un alumno: su rutina vigente y el historial de cada zona.
+async function bodyFor(env, userId) {
   const today = todayCL(env);
+  const user = { id: userId };
   const over = await muscleOverrides(env);
   const routine = await env.DB.prepare('SELECT id, week_of, name FROM routines WHERE user_id = ? AND week_of <= ? ORDER BY week_of DESC LIMIT 1').bind(user.id, today).first();
   let week = [];
@@ -1831,7 +1830,21 @@ async function myBody(req, env) {
   const history = hist.filter((h) => !weekKeys.has(nameKey(h.name)))
     .map((h) => ({ name: h.name, muscle: muscleOf(h.name, over), last_week: h.last_week, veces: h.veces, unit: h.unit === 'lbs' ? 'lbs' : 'kg', best: bestBy.get(nameKey(h.name)) || null }));
   const groups = MUSCLES.map((m) => ({ ...m, week: week.filter((e) => e.muscle === m.key).length, hist: history.filter((e) => e.muscle === m.key).length }));
-  return json({ ok: true, groups, week_of: routine ? routine.week_of : null, routine_name: routine ? routine.name : null, week, history });
+  return { ok: true, groups, week_of: routine ? routine.week_of : null, routine_name: routine ? routine.name : null, week, history };
+}
+async function myBody(req, env) {
+  const user = await currentUser(req, env);
+  if (!user) return fail(401, 'No has iniciado sesión.');
+  return json(await bodyFor(env, user.id));
+}
+// Yohi ve el mismo cuerpo de cualquiera de sus alumnas.
+async function adminBody(req, env, url) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  const id = Number(url.searchParams.get('userId'));
+  if (!id) return fail(400, 'Falta el alumno.');
+  const u = await env.DB.prepare("SELECT id FROM users WHERE id = ? AND role = 'student'").bind(id).first();
+  if (!u) return fail(404, 'Alumno no encontrado.');
+  return json(await bodyFor(env, id));
 }
 
 // Yohi: lista de ejercicios con la zona que tienen y cuál propuso el sistema.
@@ -1952,6 +1965,7 @@ export default {
         case 'GET /api/progress': return await myProgress(req, env);
         case 'GET /api/day-summary': return await myDaySummary(req, env, url);
         case 'GET /api/body': return await myBody(req, env);
+        case 'GET /api/admin/body': return await adminBody(req, env, url);
         case 'GET /api/admin/muscles': return await adminMuscles(req, env);
         case 'POST /api/admin/muscles': return await adminSetMuscle(req, env);
         case 'POST /api/admin/comment': return await adminComment(req, env);
