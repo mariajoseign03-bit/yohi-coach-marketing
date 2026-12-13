@@ -723,3 +723,21 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 .dsh svg { max-width:100%; height:auto }
 .dsh .pc h3 { overflow-wrap:anywhere }
 .dsh .next-day { font:800 14px/1.2 var(--f-text); color:var(--accent-text); text-transform:capitalize }
+
+/* Resumen diario compartible (tarjeta con vista previa de la imagen) */
+.rc{ display:grid; gap:16px }
+.rc-body{ display:grid; grid-template-columns:minmax(0,270px) minmax(0,1fr); gap:20px; align-items:start }
+.rc-frame{ border-radius:22px; padding:4px; background:linear-gradient(160deg,rgba(255,79,163,.7),rgba(255,214,232,.2)); width:100%; max-width:270px }
+.rc-img{ display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:18px; background:#111; transition:opacity .2s }
+.rc-img.busy{ opacity:.55 }
+.rc-ctl{ display:grid; gap:12px; min-width:0 }
+.rc-row{ display:grid; gap:6px }
+.rc-lab{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
+.rc-themes{ display:flex; gap:8px }
+.rc-theme{ flex:1; min-height:44px; border-radius:14px; border:1.5px solid rgba(255,214,232,.3); font:800 13px/1 var(--f-text); cursor:pointer; background:#0B0B0B; color:var(--fg) }
+.rc-theme.rosa{ background:var(--accent); color:#0B0B0B; border-color:transparent }
+.rc-theme[aria-pressed="true"]{ outline:3px solid var(--accent-soft); outline-offset:2px }
+.rc-check{ display:flex; align-items:center; gap:10px; min-height:44px; font:700 14px/1.2 var(--f-text); color:var(--fg); cursor:pointer }
+.rc-check input{ width:24px; min-height:24px; height:24px; accent-color:var(--accent); flex:none }
+.rc-status{ margin:0; min-height:1.2em; font-size:13px }
+@media (max-width:560px){ .rc-body{ grid-template-columns:1fr; justify-items:center } .rc-ctl{ width:100% } }

@@ -1668,18 +1668,27 @@ async function adminExpirySend(req, env) {
 /* ---------- resúmenes (dashboards) ---------- */
 const mondayOfIso = (iso) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d, 12)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
 // Resumen de la alumna: semanas seguidas entrenando (≥2 días por semana), plan, próxima sesión, mayor avance de fuerza y últimas medidas.
+// Semanas seguidas con al menos 2 días de entrenamiento y días entrenados de la semana de `ref` (para el resumen y la tarjeta compartible).
+const STREAK_NEED = 2;
+async function weekStats(env, userId, today, ref) {
+  const thisMon = mondayOfIso(ref);
+  const { results: days } = await env.DB.prepare("SELECT DISTINCT logged_on FROM training_logs WHERE user_id = ? AND set_type = 'work' AND logged_on >= ? AND logged_on <= ? ORDER BY logged_on").bind(userId, addDays(thisMon, -7 * 26), today).all();
+  const perWeek = new Map();
+  for (const r of days) { const w = mondayOfIso(r.logged_on); perWeek.set(w, (perWeek.get(w) || 0) + 1); }
+  let streak = 0, w = thisMon;
+  if ((perWeek.get(w) || 0) >= STREAK_NEED) streak++;
+  for (w = addDays(thisMon, -7); (perWeek.get(w) || 0) >= STREAK_NEED; w = addDays(w, -7)) streak++;
+  const weekDays = days.filter((r) => r.logged_on >= thisMon && r.logged_on <= addDays(thisMon, 6)).map((r) => (new Date(r.logged_on + 'T12:00:00Z').getUTCDay() + 6) % 7);
+  const month = ref.slice(0, 7);
+  const monthNum = days.filter((r) => r.logged_on.slice(0, 7) === month && r.logged_on <= ref).length;
+  return { streak, weekDays, monthNum };
+}
 async function mySummary(req, env) {
   const user = await currentUser(req, env);
   if (!user) return fail(401, 'No has iniciado sesión.');
-  const today = todayCL(env), thisMon = mondayOfIso(today);
-  const { results: days } = await env.DB.prepare("SELECT DISTINCT logged_on FROM training_logs WHERE user_id = ? AND set_type = 'work' AND logged_on >= ? ORDER BY logged_on").bind(user.id, addDays(thisMon, -7 * 26)).all();
-  const perWeek = new Map();
-  for (const r of days) { const w = mondayOfIso(r.logged_on); perWeek.set(w, (perWeek.get(w) || 0) + 1); }
-  const NEED = 2;
-  let streak = 0, w = thisMon;
-  if ((perWeek.get(w) || 0) >= NEED) streak++;
-  for (w = addDays(thisMon, -7); (perWeek.get(w) || 0) >= NEED; w = addDays(w, -7)) streak++;
-  const weekDays = days.filter((r) => r.logged_on >= thisMon && r.logged_on <= today).map((r) => (new Date(r.logged_on + 'T12:00:00Z').getUTCDay() + 6) % 7);
+  const today = todayCL(env);
+  const NEED = STREAK_NEED;
+  const { streak, weekDays } = await weekStats(env, user.id, today, today);
   const plan = (await activePlan(env, user.id, today)) || (await planOf(env, user.id));
   let planOut = null;
   if (plan) planOut = { modality: plan.modality, end_date: plan.end_date, total: plan.sessions_total, used: plan.modality === 'presencial' ? await usedSessions(env, plan.id) : null };
@@ -1693,6 +1702,58 @@ async function mySummary(req, env) {
   }
   const { results: meas } = await env.DB.prepare('SELECT measured_on, weight_kg, fat_pct, muscle_kg FROM measurements WHERE user_id = ? ORDER BY measured_on DESC, id DESC LIMIT 2').bind(user.id).all();
   return json({ ok: true, need: NEED, streak, weekDays, plan: planOut, next: next || null, best, measures: meas.length ? { last: meas[0], prev: meas[1] || null } : null });
+}
+
+// Alumna: resumen de un día de entrenamiento para la tarjeta que ella puede compartir en redes.
+// Solo datos de entrenamiento (series, kilos, récords); nunca medidas del cuerpo ni datos de salud.
+async function myDaySummary(req, env, url) {
+  const user = await currentUser(req, env);
+  if (!user) return fail(401, 'No has iniciado sesión.');
+  const today = todayCL(env);
+  const asked = url.searchParams.get('day') || '';
+  if (asked && (!validDate(asked) || asked > today || asked < addDays(today, -60))) return fail(400, 'Fecha inválida.');
+  const { results } = await env.DB.prepare(
+    `SELECT tl.id, re.name, re.unit, tl.logged_on, tl.kg, tl.reps
+       FROM training_logs tl JOIN routine_exercises re ON re.id = tl.exercise_id
+      WHERE tl.user_id = ? AND tl.set_type = 'work' AND tl.logged_on <= ? ORDER BY tl.logged_on DESC, tl.id DESC LIMIT 4000`,
+  ).bind(user.id, today).all();
+  // Sin fecha: hoy si entrenó; si no, su última sesión de los últimos 7 días.
+  const day = asked || (results.find((r) => r.logged_on >= addDays(today, -7)) || {}).logged_on || '';
+  if (!day || !results.some((r) => r.logged_on === day)) return json({ ok: true, summary: null });
+  const LB = 2.20462;
+  const unitOf = (u) => (u === 'lbs' ? 'lbs' : 'kg');
+  const conv = (v, from, to) => (from === to ? v : Math.round((to === 'lbs' ? v * LB : v / LB) * 10) / 10);
+  const byEx = new Map();
+  let volumeKg = 0;
+  for (const r of results.filter((x) => x.logged_on === day).sort((a, b) => a.id - b.id)) {
+    const key = r.name.trim().toLowerCase(), unit = unitOf(r.unit);
+    let e = byEx.get(key);
+    if (!e) { e = { key, name: r.name.trim(), unit, sets: 0, reps: 0, bestKg: 0, bestReps: 0, maxReps: 0 }; byEx.set(key, e); }
+    e.sets++; e.reps += r.reps || 0; e.maxReps = Math.max(e.maxReps, r.reps || 0);
+    if (r.kg > 0) {
+      if (r.kg > e.bestKg || (r.kg === e.bestKg && (r.reps || 0) > e.bestReps)) { e.bestKg = r.kg; e.bestReps = r.reps || 0; }
+      if (r.reps > 0) volumeKg += conv(r.kg, unit, 'kg') * r.reps;
+    }
+  }
+  const exercises = [...byEx.values()].map((e) => {
+    let pr = null;
+    if (e.bestKg > 0) {
+      let prev = 0;
+      for (const r of results) if (r.logged_on < day && r.kg > 0 && r.name.trim().toLowerCase() === e.key) prev = Math.max(prev, conv(r.kg, unitOf(r.unit), e.unit));
+      // Récord solo si ya había un registro anterior más liviano: el primer registro no se celebra como récord.
+      if (prev > 0 && e.bestKg > prev) pr = { from: prev, to: e.bestKg };
+    }
+    return { name: e.name, unit: e.unit, sets: e.sets, reps: e.reps, bestKg: e.bestKg || null, bestReps: e.bestKg > 0 ? e.bestReps : e.maxReps, pr };
+  });
+  const ws = await weekStats(env, user.id, today, day);
+  return json({
+    ok: true,
+    summary: {
+      day, isToday: day === today, need: STREAK_NEED, streak: ws.streak, weekDays: ws.weekDays, monthNum: ws.monthNum,
+      exercises, prs: exercises.filter((e) => e.pr).length,
+      totals: { exercises: exercises.length, sets: exercises.reduce((a, e) => a + e.sets, 0), reps: exercises.reduce((a, e) => a + e.reps, 0), volumeKg: Math.round(volumeKg) },
+    },
+  });
 }
 
 // Resumen de Yohi: cifras del mes, sesiones por semana, adherencia, horas más pedidas y a quién mirar.
@@ -1787,6 +1848,7 @@ export default {
         case 'GET /api/admin/anamnesis': return await adminAnamnesis(req, env, url);
         case 'POST /api/admin/anamnesis': return await adminSaveAnamnesis(req, env);
         case 'GET /api/progress': return await myProgress(req, env);
+        case 'GET /api/day-summary': return await myDaySummary(req, env, url);
         case 'POST /api/admin/comment': return await adminComment(req, env);
         case 'GET /api/admin/notes': return await adminNotes(req, env, url);
         case 'POST /api/admin/notes': return await adminAddNote(req, env);
