@@ -770,13 +770,15 @@ body.rc-noscroll{ overflow:hidden }
 .bd-n{ fill:rgba(255,214,232,.09) }
 .bd-edge{ fill:none; stroke:rgba(255,214,232,.32); stroke-width:1.6; pointer-events:none }
 .bd-z{ cursor:pointer }
-.bd-z *{ fill:rgba(255,214,232,.22); stroke:rgba(11,11,11,.55); stroke-width:.9; transition:fill .18s var(--ease-out) }
-.bd-z.has *{ fill:rgba(255,79,163,.62) }
-.bd-z:hover *{ fill:rgba(255,79,163,.78) }
-.bd-z.sel *{ fill:var(--accent) }
+.bd-z path,.bd-z rect{ fill:rgba(255,214,232,.22); stroke:rgba(11,11,11,.5); stroke-width:.8; transition:fill .18s var(--ease-out) }
+.bd-fib line{ stroke:rgba(11,11,11,.3); stroke-width:.5; fill:none }
+.bd-det path{ fill:rgba(255,214,232,.13); stroke:rgba(11,11,11,.4); stroke-width:.7 }
+.bd-z.has path,.bd-z.has rect{ fill:rgba(255,79,163,.62) }
+.bd-z:hover path,.bd-z:hover rect{ fill:rgba(255,79,163,.78) }
+.bd-z.sel path,.bd-z.sel rect{ fill:var(--accent) }
 .bd-z.sel{ filter:drop-shadow(0 0 9px rgba(255,79,163,.8)) }
 .bd-z:focus-visible{ outline:none }
-.bd-z:focus-visible *{ fill:var(--accent-soft) }
+.bd-z:focus-visible path,.bd-z:focus-visible rect{ fill:var(--accent-soft) }
 .bd-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center }
 .bd-chip{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:999px; cursor:pointer;
   font:800 12.5px/1 var(--f-text); background:transparent; color:var(--muted); border:1.5px solid rgba(255,214,232,.2) }

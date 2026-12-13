@@ -31,38 +31,60 @@
   const D_TRONCO = suave(cerrar(TRONCO)), D_BRAZO_D = suave(BRAZO), D_BRAZO_I = suave(esp(BRAZO));
   const PIEZAS = [D_TRONCO, D_BRAZO_D, D_BRAZO_I];
 
-  // Músculos. m:1 = se dibuja también su espejo. Cada uno lleva la forma real del músculo.
-  const M = (pts, m) => ({ d: suave(pts), m: m ? suave(esp(pts)) : null });
+  // Cada músculo con su forma anatómica y la dirección de sus fibras (ang, en grados: 90 = vertical).
+  // m:1 dibuja también el del otro lado. Todo está calculado aquí, no hay imágenes de atlas.
+  const M = (pts, m, ang) => ({ pts, d: suave(pts), mpts: m ? esp(pts) : null, m: m ? suave(esp(pts)) : null, ang: ang == null ? 90 : ang });
   const BLOQUE = (x, y, w, h, r) => ({ r: [x, y, w, h, r] });
+  const DET = (pts, m) => ({ d: suave(pts), m: m ? suave(esp(pts)) : null });
 
   const FRENTE = {
-    // Deltoides: el casquete del hombro.
-    hombros: [M([[121, 69], [134, 78], [141, 98], [137, 114], [129, 108], [124, 88]], 1)],
-    // Pectorales: dos abanicos que nacen en el esternón.
-    pecho: [M([[101, 80], [117, 81], [127, 92], [126, 110], [114, 119], [101, 118]], 1)],
-    biceps: [M([[128, 116], [138, 120], [141, 140], [137, 160], [129, 155], [127, 134]], 1)],
-    // Abdomen: el recto (los “cuadritos”) y los oblicuos a los lados.
-    core: [BLOQUE(90, 124, 9.5, 15, 3.5), BLOQUE(100.5, 124, 9.5, 15, 3.5),
-      BLOQUE(89.5, 142, 10.5, 15, 3.5), BLOQUE(100, 142, 10.5, 15, 3.5),
-      BLOQUE(89, 160, 11, 17, 3.5), BLOQUE(100, 160, 11, 17, 3.5),
-      M([[112, 136], [120, 146], [121, 170], [115, 186], [111, 172], [110, 146]], 1)],
-    // Cuádriceps: el recto femoral y, junto a la rodilla, el vasto interno.
-    cuadriceps: [M([[106, 224], [120, 232], [126, 258], [122, 288], [114, 302], [108, 276], [105, 248]], 1),
-      M([[105, 276], [113, 284], [114, 302], [107, 305], [103, 292]], 1)],
-    aductores: [M([[101, 224], [107, 234], [108, 266], [103, 286], [100, 266], [100, 234]], 1)],
+    // Deltoides: nace en la clavícula y el acromion y baja a la tuberosidad del húmero.
+    hombros: [M([[116, 73], [129, 77], [138, 89], [138, 107], [130, 119], [125, 101], [119, 83]], 1, 78)],
+    // Pectoral mayor: abanico desde el esternón y la clavícula que se angosta hacia el brazo.
+    pecho: [M([[101, 84], [113, 82], [123, 90], [128, 101], [120, 111], [109, 118], [101, 116]], 1, 18)],
+    // Bíceps braquial, con el braquial asomando por el borde.
+    biceps: [M([[126, 118], [135, 122], [139, 142], [135, 162], [128, 158], [125, 136]], 1, 82)],
+    // Recto del abdomen (sus porciones) y oblicuo externo a los lados.
+    core: [BLOQUE(89.6, 122, 9.7, 15, 3.5), BLOQUE(100.7, 122, 9.7, 15, 3.5),
+      BLOQUE(90.3, 139, 9, 15, 3.5), BLOQUE(100.7, 139, 9, 15, 3.5),
+      BLOQUE(91, 156, 8.3, 16, 3.5), BLOQUE(100.7, 156, 8.3, 16, 3.5),
+      BLOQUE(92, 174, 7.3, 14, 3.5), BLOQUE(100.7, 174, 7.3, 14, 3.5),
+      M([[110, 142], [118, 152], [119, 174], [113, 188], [109, 176], [108, 154]], 1, 62)],
+    // Cuádriceps: recto femoral al centro, vasto lateral por fuera y vasto medial sobre la rodilla.
+    cuadriceps: [M([[107, 222], [115, 230], [117, 262], [114, 292], [108, 300], [105, 268], [104, 240]], 1, 90),
+      M([[117, 226], [126, 242], [126, 272], [120, 292], [115, 282], [116, 250]], 1, 76),
+      M([[104, 272], [112, 282], [113, 302], [105, 305], [101, 290]], 1, 62)],
+    // Aductores, en la cara interna del muslo.
+    aductores: [M([[101, 220], [107, 232], [108, 262], [103, 284], [100, 262], [100, 230]], 1, 84)],
   };
+  // Detalles anatómicos que no se tocan: dan contexto (serrato, sartorio, tibial anterior).
+  FRENTE._det = [DET([[118, 124], [123, 128], [123, 134], [117, 132]], 1), DET([[119, 136], [124, 140], [124, 146], [118, 143]], 1),
+    DET([[119, 198], [123, 204], [112, 250], [104, 292], [100, 302], [103, 290], [110, 248]], 1),
+    DET([[106, 318], [112, 326], [114, 352], [110, 376], [106, 366], [105, 338]], 1)];
+
   const ESPALDA = {
-    hombros: [M([[121, 69], [134, 78], [141, 98], [137, 114], [129, 108], [124, 88]], 1)],
-    // Espalda: trapecio (el rombo de arriba), dorsal ancho (la V) y lumbares.
-    espalda: [M([[100, 58], [120, 69], [131, 86], [118, 108], [100, 120]], 1),
-      M([[129, 100], [132, 120], [126, 146], [114, 160], [109, 142], [115, 116], [122, 104]], 1),
-      M([[100, 154], [112, 156], [116, 180], [100, 190]], 1)],
-    triceps: [M([[128, 112], [139, 116], [142, 140], [137, 162], [129, 157], [127, 132]], 1)],
-    gluteos: [M([[100, 190], [118, 193], [129, 207], [125, 225], [110, 230], [100, 218]], 1)],
-    isquios: [M([[106, 228], [121, 236], [127, 262], [122, 292], [114, 300], [108, 270]], 1)],
-    gemelos: [M([[107, 318], [118, 324], [120, 348], [114, 368], [108, 356], [106, 334]], 1),
-      M([[103, 320], [108, 326], [109, 350], [104, 366], [101, 348], [101, 332]], 1)],
+    hombros: [M([[120, 75], [132, 80], [138, 102], [130, 120], [126, 102], [123, 84]], 1, 78)],
+    // Espalda: trapecio (hasta media espalda), dorsal ancho, infraespinoso y lumbares.
+    espalda: [M([[100, 56], [113, 62], [129, 80], [120, 96], [110, 120], [100, 138]], 1, 48),
+      M([[100, 186], [117, 176], [127, 150], [129, 118], [123, 110], [115, 132], [106, 158], [100, 172]], 1, 52),
+      M([[106, 106], [119, 108], [122, 120], [110, 123], [103, 114]], 1, 20),
+      M([[101, 150], [110, 152], [113, 184], [101, 192]], 1, 90)],
+    // Tríceps: cabeza larga y lateral.
+    triceps: [M([[126, 112], [136, 116], [140, 140], [136, 162], [128, 157], [125, 132]], 1, 84)],
+    // Glúteo mayor y, por arriba y afuera, el glúteo medio.
+    gluteos: [M([[100, 190], [116, 192], [128, 209], [124, 229], [108, 233], [100, 221]], 1, 42),
+      M([[117, 184], [127, 191], [130, 206], [120, 203], [115, 192]], 1, 70)],
+    // Isquiotibiales: bíceps femoral por fuera, semitendinoso y semimembranoso por dentro.
+    isquios: [M([[114, 230], [124, 240], [126, 268], [120, 294], [115, 288], [113, 256]], 1, 86),
+      M([[104, 230], [112, 238], [112, 268], [108, 296], [103, 286], [102, 254]], 1, 86)],
+    // Gemelos: las dos cabezas del gastrocnemio.
+    gemelos: [M([[107, 316], [118, 323], [120, 347], [114, 365], [109, 353], [106, 333]], 1, 86),
+      M([[102, 318], [108, 325], [109, 351], [104, 367], [100, 349], [100, 331]], 1, 86)],
   };
+  // Detalles: surco de la columna, sóleo y tendón de Aquiles.
+  ESPALDA._det = [DET([[99, 60], [101, 60], [101, 190], [99, 190]]),
+    DET([[106, 352], [116, 350], [117, 372], [110, 382], [105, 374]], 1),
+    DET([[106, 374], [111, 374], [112, 392], [107, 392]], 1)];
 
   const SVGNS = 'http://www.w3.org/2000/svg';
   function node(tag, attrs) {
@@ -70,11 +92,32 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   }
-  function formas(list) {
+  // Fibras: líneas paralelas dentro de cada músculo, en la dirección en que corre.
+  let uid = 0;
+  function fibras(pts, ang, svg) {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.hypot(x1 - x0, y1 - y0) / 2 + 2;
+    const g = node('g', { class: 'bd-fib', transform: 'rotate(' + (90 - ang).toFixed(1) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')' });
+    for (let x = cx - r; x <= cx + r; x += 2.7) g.append(node('line', { x1: x.toFixed(1), y1: (cy - r).toFixed(1), x2: x.toFixed(1), y2: (cy + r).toFixed(1) }));
+    return g;
+  }
+  function pieza(d, pts, ang, defs) {
+    const id = 'bdm' + (++uid);
+    const cp = node('clipPath', { id }); cp.append(node('path', { d })); defs.append(cp);
+    const g = node('g', {});
+    g.append(node('path', { d }));
+    const fg = node('g', { 'clip-path': 'url(#' + id + ')' }); fg.append(fibras(pts, ang)); g.append(fg);
+    return g;
+  }
+  function formas(list, defs) {
     const out = [];
     for (const f of list) {
       if (f.r) out.push(node('rect', { x: f.r[0], y: f.r[1], width: f.r[2], height: f.r[3], rx: f.r[4] }));
-      else { out.push(node('path', { d: f.d })); if (f.m) out.push(node('path', { d: f.m })); }
+      else {
+        out.push(pieza(f.d, f.pts, f.ang, defs));
+        if (f.m) out.push(pieza(f.m, f.mpts, 180 - f.ang, defs));
+      }
     }
     return out;
   }
@@ -91,6 +134,11 @@
     const zonas = node('g', { 'clip-path': 'url(#' + id + ')' });
     svg.append(zonas);
     for (const [key, list] of Object.entries(parts)) {
+      if (key === '_det') {
+        const dg = node('g', { class: 'bd-det' });
+        for (const f of list) { dg.append(node('path', { d: f.d })); if (f.m) dg.append(node('path', { d: f.m })); }
+        zonas.append(dg); continue;
+      }
       const g = groups.find((x) => x.key === key);
       const n = (g ? g.week : 0), tiene = n > 0;
       const grp = node('g', {
@@ -99,7 +147,7 @@
         'aria-label': (g ? g.label : key) + ': ' + (n ? n + (n === 1 ? ' ejercicio esta semana' : ' ejercicios esta semana') : 'sin ejercicios esta semana'),
         'aria-pressed': state.sel === key ? 'true' : 'false',
       });
-      grp.append(...formas(list));
+      grp.append(...formas(list, defs));
       grp.addEventListener('click', () => onPick(key));
       grp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(key); } });
       zonas.append(grp);
