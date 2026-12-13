@@ -33,7 +33,10 @@
     const arch = ARCH[ang], esp = !!ESPEJO[ang];
     const wrap = el('div', { class: 'bd-fr' + (esp ? ' esp' : '') }), zonas = {};
     wrap.append(el('img', { class: 'bd-img', src: '/cuerpo-' + arch + '.webp', alt: '', width: String(VB.w), height: String(VB.h), draggable: 'false' }));
-    const svg = node('svg', { viewBox: '0 0 ' + VB.w + ' ' + VB.h, class: 'bd-ov', 'aria-hidden': 'true' });
+    // El rosa de las zonas se recorta con la silueta de la propia foto, así no mancha el fondo.
+    const recorte = 'url(/cuerpo-' + arch + '.webp)';
+    const svg = node('svg', { viewBox: '0 0 ' + VB.w + ' ' + VB.h, class: 'bd-ov', 'aria-hidden': 'true',
+      style: '-webkit-mask-image:' + recorte + ';mask-image:' + recorte });
     const datos = (window.CUERPO_ZONAS || {})[arch] || {};
     for (const [key, polis] of Object.entries(datos)) {
       const g = groups.find((x) => x.key === key), n = g ? g.week : 0;
