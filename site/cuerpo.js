@@ -202,8 +202,9 @@
     }
 
     draw(); fill();
-    // El 3D se arma aparte: si el aparato no lo soporta, la tarjeta sigue funcionando con la lámina.
-    if (window.body3D) {
+    // El cuerpo es la lámina de Jo. El maniquí 3D queda guardado: con USAR_3D = true se enciende.
+    const USAR_3D = false;
+    if (USAR_3D && window.body3D) {
       window.body3D(host3, {
         onPick: pick,
         onLado: (b) => { if (b !== state.back) { state.back = b; draw(); } },
