@@ -8,13 +8,16 @@
   const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
   const ANTON = 'Anton, Impact, "Arial Narrow", sans-serif', MONT = 'Montserrat, system-ui, -apple-system, sans-serif', SCRIPT = 'Yellowtail, cursive';
 
-  // Dos estilos de la marca: fondo negro con rosa (principal) y fondo rosa suave con negro.
-  // En el rosa suave el texto va en negro y el rosa fuerte queda solo en detalles, para que se lea bien.
+  // Estilos que puede elegir la alumna. Todos mantienen la estructura y el logo de la marca;
+  // cambia el fondo y el color de acento. ORDEN es el que se ve en el portal.
   const THEMES = {
-    negro: { bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', head: '#FF4FA3', bgRGB: '11,11,11', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(104,16,60,.9)', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
-    rosa: { bg: '#FFD9EA', fg: '#0B0B0B', muted: 'rgba(11,11,11,.58)', accent: '#FF4FA3', accentText: '#D1146F', head: '#0B0B0B', bgRGB: '255,216,233', shadow: 'rgba(255,255,255,.85)', fadeMid: 'rgba(255,145,197,.86)', line: 'rgba(11,11,11,.16)', dot: 'rgba(11,11,11,.2)', onAccent: '#0B0B0B', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FF4FA3' },
+    negro: { name: 'Negro', bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', head: '#FF4FA3', accentRGB: '255,79,163', bgRGB: '11,11,11', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(104,16,60,.9)', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
+    rosa: { name: 'Rosa', light: true, bg: '#FFD9EA', bgTop: '#FFE6F1', bgBot: '#FFCCE3', fg: '#0B0B0B', muted: 'rgba(11,11,11,.58)', accent: '#FF4FA3', accentText: '#D1146F', kickInk: '#A30E55', head: '#0B0B0B', accentRGB: '255,79,163', bgRGB: '255,216,233', shadow: 'rgba(255,255,255,.85)', fadeMid: 'rgba(255,145,197,.86)', line: 'rgba(11,11,11,.16)', dot: 'rgba(11,11,11,.2)', onAccent: '#0B0B0B', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FF4FA3' },
+    azul: { name: 'Azul', bg: '#08122B', fg: '#F2F7FF', muted: '#9DB0D0', accent: '#4FA8FF', accentText: '#7FC2FF', head: '#4FA8FF', accentRGB: '79,168,255', bgRGB: '8,18,43', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(16,58,120,.9)', line: 'rgba(214,232,255,.18)', dot: 'rgba(214,232,255,.22)', onAccent: '#08122B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#7FC2FF' },
+    verde: { name: 'Verde', bg: '#06160F', fg: '#F2FFF8', muted: '#9BC2AE', accent: '#3DDC97', accentText: '#6FE9B6', head: '#3DDC97', accentRGB: '61,220,151', bgRGB: '6,22,15', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(12,82,56,.9)', line: 'rgba(214,255,235,.18)', dot: 'rgba(214,255,235,.22)', onAccent: '#06160F', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#6FE9B6' },
+    morado: { name: 'Morado', bg: '#140A26', fg: '#F8F2FF', muted: '#B2A2CC', accent: '#A86BFF', accentText: '#C79BFF', head: '#A86BFF', accentRGB: '168,107,255', bgRGB: '20,10,38', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(66,26,124,.9)', line: 'rgba(235,214,255,.18)', dot: 'rgba(235,214,255,.22)', onAccent: '#140A26', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#C79BFF' },
   };
-
+  const ORDEN = ['negro', 'rosa', 'azul', 'verde', 'morado'];
   const nfmt = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
   const rcN = (v) => nfmt.format(v);
 
@@ -73,13 +76,15 @@
     const dx = overX > overY ? -overX * f : -overX / 2, dy = overX > overY ? -overY / 2 : -overY * f;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
     ctx.drawImage(im, dx, dy, dw, dh);
-    // Un velo rosa suave para que la foto combine con la marca (y no quede fría o azulada).
-    ctx.fillStyle = 'rgba(255,79,163,.14)'; ctx.fillRect(0, 0, W, PH);
-    let g = ctx.createLinearGradient(0, 0, 0, 330); g.addColorStop(0, 'rgba(' + T.bgRGB + ',.8)'); g.addColorStop(0.55, 'rgba(' + T.bgRGB + ',.26)'); g.addColorStop(1, 'rgba(' + T.bgRGB + ',0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 330);
-    // El difuminado de abajo pasa por el rosa de la marca antes de llegar al fondo.
+    // Un velo del color del estilo, para que la foto combine y no quede fría.
+    ctx.fillStyle = 'rgba(' + T.accentRGB + ',.14)'; ctx.fillRect(0, 0, W, PH);
+    // Velo oscuro arriba: así el encabezado, que va en blanco, se lee sobre cualquier foto.
+    let g = ctx.createLinearGradient(0, 0, 0, 400);
+    g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(0.6, 'rgba(0,0,0,.26)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 400);
+    // El difuminado de abajo pasa por el color del estilo antes de llegar al fondo.
     g = ctx.createLinearGradient(0, 430, 0, PH);
-    g.addColorStop(0, 'rgba(255,79,163,0)'); g.addColorStop(0.36, 'rgba(255,79,163,.34)'); g.addColorStop(0.7, T.fadeMid); g.addColorStop(1, 'rgba(' + T.bgRGB + ',1)');
+    g.addColorStop(0, 'rgba(' + T.accentRGB + ',0)'); g.addColorStop(0.36, 'rgba(' + T.accentRGB + ',.34)'); g.addColorStop(0.7, T.fadeMid); g.addColorStop(1, 'rgba(' + T.bgRGB + ',1)');
     ctx.fillStyle = g; ctx.fillRect(0, 430, W, PH - 430);
     ctx.restore();
   }
@@ -94,12 +99,12 @@
     ctx.textBaseline = 'alphabetic';
 
     // fondo
-    if (o.theme === 'rosa') {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFE6F1'); g.addColorStop(1, '#FFCCE3'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      glow(ctx, 540, -80, 900, '255,255,255', 0.5); glow(ctx, 1150, 1960, 820, '255,79,163', 0.2);
+    if (T.light) {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, T.bgTop); g.addColorStop(1, T.bgBot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      glow(ctx, 540, -80, 900, '255,255,255', 0.5); glow(ctx, 1150, 1960, 820, T.accentRGB, 0.2);
     } else {
       ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
-      glow(ctx, 540, -60, 1000, '255,79,163', 0.26); glow(ctx, 1160, 1960, 820, '255,79,163', 0.18); glow(ctx, -140, 980, 640, '255,79,163', 0.1);
+      glow(ctx, 540, -60, 1000, T.accentRGB, 0.26); glow(ctx, 1160, 1960, 820, T.accentRGB, 0.18); glow(ctx, -140, 980, 640, T.accentRGB, 0.1);
     }
     const photo = o.photo || null;
     [[1000, 318, 16, 0.7], [40, 690, 12, 0.5], [1040, 960, 24, 0.8], [1044, 1500, 14, 0.5], [560, 1870, 12, 0.5]]
@@ -111,23 +116,23 @@
 
     // cabecera: logo redondo + marca. Sobre una foto lleva un halo para que se lea igual.
     let y = 250;
-    const halo = (on) => { ctx.shadowColor = on ? T.shadow : 'transparent'; ctx.shadowBlur = on ? 22 : 0; };
-    halo(!!photo);
+    const halo = (col) => { ctx.shadowColor = col || 'transparent'; ctx.shadowBlur = col ? 22 : 0; };
+    halo(photo ? 'rgba(0,0,0,.7)' : null);
     if (logo) {
       ctx.save(); ctx.beginPath(); ctx.arc(M + 52, y + 52, 52, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, M - 2, y - 2, 108, 108); ctx.restore();
       ctx.lineWidth = 4; ctx.strokeStyle = T.accent; ctx.beginPath(); ctx.arc(M + 52, y + 52, 52, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = T.fg; ctx.font = '400 46px ' + ANTON; ctx.textAlign = 'left'; spaced(ctx, 'YOHI COACH', M + 132, y + 58, 3, 'left');
-    ctx.fillStyle = T.accentText; ctx.font = '800 23px ' + MONT; spaced(ctx, 'RESUMEN DEL DÍA', M + 132, y + 96, 5, 'left');
-    halo(false);
+    ctx.fillStyle = photo ? '#FFF9FC' : T.fg; ctx.font = '400 46px ' + ANTON; ctx.textAlign = 'left'; spaced(ctx, 'YOHI COACH', M + 132, y + 58, 3, 'left');
+    ctx.fillStyle = photo ? (T.light ? '#FFD6E8' : T.accentText) : (T.kickInk || T.accentText); ctx.font = '800 23px ' + MONT; spaced(ctx, 'RESUMEN DEL DÍA', M + 132, y + 96, 5, 'left');
+    halo(null);
 
     // fecha, nombre y titular
     const who = o.name || (s.isToday ? 'Hoy' : 'Mi entreno');
     if (photo) {
       y = 862;
-      halo(true);
+      halo(T.shadow);
       ctx.fillStyle = T.muted; ctx.font = '700 27px ' + MONT; spaced(ctx, dateLabel(s.day), M, y, 3, 'left');
-      halo(false);
+      halo(null);
       y += 110;
       ctx.fillStyle = T.accentText; ctx.font = '400 116px ' + SCRIPT; ctx.textAlign = 'left';
       ctx.fillText(fitText(ctx, who, 720), M, y);
@@ -260,7 +265,13 @@
       blob = b; url = b ? URL.createObjectURL(b) : ''; if (url) img.src = url; img.classList.remove('busy');
     }
     const setTheme = (t) => { theme = t; store.set('yohi_share_theme', t); Object.entries(themeBtns).forEach(([k, b]) => b.setAttribute('aria-pressed', k === t ? 'true' : 'false')); paint(); };
-    [['negro', 'Negro'], ['rosa', 'Rosa suave']].forEach(([k, label]) => { themeBtns[k] = el('button', { type: 'button', class: 'rc-theme ' + k, 'aria-pressed': k === theme ? 'true' : 'false', onclick: () => setTheme(k) }, label); });
+    ORDEN.forEach((k) => {
+      const t = THEMES[k];
+      themeBtns[k] = el('button', {
+        type: 'button', class: 'rc-theme', 'aria-pressed': k === theme ? 'true' : 'false', onclick: () => setTheme(k),
+        style: 'background:linear-gradient(135deg,' + t.bg + ' 44%,' + t.accent + ');color:' + (t.light ? '#0B0B0B' : '#FFF9FC'),
+      }, t.name);
+    });
     nameBox.addEventListener('change', () => { showName = nameBox.checked; store.set('yohi_share_name', showName ? '1' : '0'); paint(); });
 
     // ---- foto de la alumna: opcional, de su galería o sacada en el momento ----
@@ -387,7 +398,7 @@
       el('div', { class: 'rc-body' },
         el('div', { class: 'rc-frame' }, img),
         el('div', { class: 'rc-ctl' },
-          el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Estilo'), el('div', { class: 'rc-themes' }, themeBtns.negro, themeBtns.rosa)),
+          el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Estilo'), el('div', { class: 'rc-themes' }, ...ORDEN.map((k) => themeBtns[k]))),
           el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Foto (opcional)'), photoBtns),
           fileIn, photoRow,
           el('label', { class: 'rc-check', for: 'rc-name' }, nameBox, el('span', {}, 'Mostrar mi nombre')),

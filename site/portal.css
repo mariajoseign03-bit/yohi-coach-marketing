@@ -733,9 +733,8 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 .rc-ctl{ display:grid; gap:12px; min-width:0 }
 .rc-row{ display:grid; gap:6px }
 .rc-lab{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
-.rc-themes{ display:flex; gap:8px }
-.rc-theme{ flex:1; min-height:44px; border-radius:14px; border:1.5px solid rgba(255,214,232,.3); font:800 13px/1 var(--f-text); cursor:pointer; background:#0B0B0B; color:var(--fg) }
-.rc-theme.rosa{ background:#FFD9EA; color:#0B0B0B; border-color:transparent }
+.rc-themes{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.rc-theme{ min-height:46px; padding:0 6px; border-radius:14px; border:1.5px solid rgba(255,214,232,.26); font:800 12.5px/1 var(--f-text); cursor:pointer }
 .rc-theme[aria-pressed="true"]{ outline:3px solid var(--accent-soft); outline-offset:2px }
 .rc-check{ display:flex; align-items:center; gap:10px; min-height:44px; font:700 14px/1.2 var(--f-text); color:var(--fg); cursor:pointer }
 .rc-check input{ width:24px; min-height:24px; height:24px; accent-color:var(--accent); flex:none }
