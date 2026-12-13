@@ -8,10 +8,11 @@
   const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
   const ANTON = 'Anton, Impact, "Arial Narrow", sans-serif', MONT = 'Montserrat, system-ui, -apple-system, sans-serif', SCRIPT = 'Yellowtail, cursive';
 
-  // Dos estilos de la marca: fondo negro con rosa (principal) y fondo rosa con negro.
+  // Dos estilos de la marca: fondo negro con rosa (principal) y fondo rosa suave con negro.
+  // En el rosa suave el texto va en negro y el rosa fuerte queda solo en detalles, para que se lea bien.
   const THEMES = {
-    negro: { bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', soft: '#FFD6E8', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
-    rosa: { bg: '#FF4FA3', fg: '#0B0B0B', muted: 'rgba(11,11,11,.66)', accent: '#0B0B0B', accentText: '#FFF9FC', soft: '#FFD6E8', line: 'rgba(11,11,11,.2)', dot: 'rgba(11,11,11,.26)', onAccent: '#FF4FA3', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FFF9FC' },
+    negro: { bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', head: '#FF4FA3', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
+    rosa: { bg: '#FFD9EA', fg: '#0B0B0B', muted: 'rgba(11,11,11,.58)', accent: '#FF4FA3', accentText: '#D1146F', head: '#0B0B0B', line: 'rgba(11,11,11,.16)', dot: 'rgba(11,11,11,.2)', onAccent: '#0B0B0B', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FF4FA3' },
   };
 
   const nfmt = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
@@ -75,11 +76,11 @@
 
     // fondo
     if (o.theme === 'rosa') {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FF5CAA'); g.addColorStop(1, '#FF3F99'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      glow(ctx, 540, -80, 900, '255,255,255', 0.3); glow(ctx, 1150, 1960, 800, '11,11,11', 0.16);
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFE6F1'); g.addColorStop(1, '#FFCCE3'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      glow(ctx, 540, -80, 900, '255,255,255', 0.5); glow(ctx, 1150, 1960, 820, '255,79,163', 0.2);
     } else {
       ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
-      glow(ctx, 540, -60, 1000, '255,79,163', 0.36); glow(ctx, 1160, 1960, 820, '255,79,163', 0.24); glow(ctx, -140, 980, 640, '255,79,163', 0.14);
+      glow(ctx, 540, -60, 1000, '255,79,163', 0.26); glow(ctx, 1160, 1960, 820, '255,79,163', 0.18); glow(ctx, -140, 980, 640, '255,79,163', 0.1);
     }
     [[1000, 318, 16, 0.7], [40, 690, 12, 0.5], [1040, 960, 24, 0.8], [1044, 1500, 14, 0.5], [560, 1870, 12, 0.5]].forEach(([x, y, r, a]) => spark(ctx, x, y, r, T.spark, a));
 
@@ -104,7 +105,7 @@
     y += 168;
     ctx.fillStyle = T.fg; ctx.font = '400 132px ' + ANTON; ctx.fillText('DÍA DE', M, y);
     y += 128;
-    ctx.fillStyle = o.theme === 'rosa' ? T.fg : T.accent; ctx.fillText('ENTRENO', M, y);
+    ctx.fillStyle = T.head; ctx.fillText('ENTRENO', M, y);
 
     // récords personales
     y += 40;
@@ -201,26 +202,33 @@
       blob = b; url = b ? URL.createObjectURL(b) : ''; if (url) img.src = url; img.classList.remove('busy');
     }
     const setTheme = (t) => { theme = t; store.set('yohi_share_theme', t); Object.entries(themeBtns).forEach(([k, b]) => b.setAttribute('aria-pressed', k === t ? 'true' : 'false')); paint(); };
-    [['negro', 'Negro'], ['rosa', 'Rosa']].forEach(([k, label]) => { themeBtns[k] = el('button', { type: 'button', class: 'rc-theme ' + k, 'aria-pressed': k === theme ? 'true' : 'false', onclick: () => setTheme(k) }, label); });
+    [['negro', 'Negro'], ['rosa', 'Rosa suave']].forEach(([k, label]) => { themeBtns[k] = el('button', { type: 'button', class: 'rc-theme ' + k, 'aria-pressed': k === theme ? 'true' : 'false', onclick: () => setTheme(k) }, label); });
     nameBox.addEventListener('change', () => { showName = nameBox.checked; store.set('yohi_share_name', showName ? '1' : '0'); paint(); });
 
     const say = (t) => { status.textContent = t; };
+    // Un solo botón: abre el menú de compartir del teléfono, donde salen Instagram, WhatsApp, Fotos…
+    // Si el aparato no lo tiene (casi siempre, un computador), se descarga la imagen.
     async function share() {
+      say('');
       if (!blob) await paint();
       if (!blob) { say('No pudimos crear la imagen. Intenta de nuevo.'); return; }
       const file = new File([blob], 'yohi-resumen-' + s.day + '.png', { type: 'image/png' });
       try {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); say(''); return; }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-      save(); say('Tu aparato no abre el menú de compartir: guardamos la imagen para que la subas tú.');
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: caption(s) });
+          say('¡Listo! Si subes una historia, etiqueta a @yohi.coach 💗');
+          return;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') { say(''); return; } }
+      save('Aquí no se abre el menú de compartir, así que guardamos la imagen: súbela desde tus fotos.');
     }
-    function save() {
+    function save(msg) {
       if (!blob) return;
       const a = document.createElement('a'); a.href = url; a.download = 'yohi-resumen-' + s.day + '.png'; document.body.append(a); a.click(); a.remove();
-      say('Imagen lista. Si no se descargó, mantén apretada la vista previa y elige «Guardar imagen».');
+      say(msg || 'Imagen guardada. Si no la ves, mantén apretada la vista previa y elige «Guardar imagen».');
     }
     async function copyText() {
-      try { await navigator.clipboard.writeText(caption(s)); say('Texto copiado. Pégalo en tu historia.'); }
+      try { await navigator.clipboard.writeText(caption(s)); say('Texto copiado, con @yohi.coach. Pégalo en tu historia.'); }
       catch { say('No se pudo copiar. Escribe: @yohi.coach'); }
     }
 
@@ -236,9 +244,11 @@
         el('div', { class: 'rc-ctl' },
           el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Estilo'), el('div', { class: 'rc-themes' }, themeBtns.negro, themeBtns.rosa)),
           el('label', { class: 'rc-check', for: 'rc-name' }, nameBox, el('span', {}, 'Mostrar mi nombre')),
-          el('button', { class: 'btn', type: 'button', onclick: share }, 'Compartir en mis historias'),
-          el('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (blob) save(); else paint().then(save); } }, 'Guardar imagen'),
-          el('button', { class: 'btn ghost small', type: 'button', onclick: copyText }, 'Copiar texto con @yohi.coach'),
+          el('button', { class: 'btn rc-share', type: 'button', onclick: share }, 'Compartir'),
+          el('p', { class: 'rc-hint muted' }, 'Se abre el menú de tu teléfono: Instagram, WhatsApp o donde quieras.'),
+          el('div', { class: 'rc-row2' },
+            el('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (blob) save(); else paint().then(() => save()); } }, 'Guardar imagen'),
+            el('button', { class: 'btn ghost small', type: 'button', onclick: copyText }, 'Copiar texto')),
           status)),
       el('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'La imagen se crea en tu teléfono y solo muestra tu entrenamiento. No se publica nada hasta que tú la compartas.'));
   };
