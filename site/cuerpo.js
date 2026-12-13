@@ -50,7 +50,7 @@
 
   /* Dibuja una vista: la lámina y encima las zonas. onPick(key) se llama al tocar una. */
   function view(lado, parts, groups, state, onPick) {
-    const wrap = el('div', { class: 'bd-view' });
+    const wrap = el('div', { class: 'bd-view' }), zonas = {};
     const img = el('img', { class: 'bd-img', src: IMG[lado], alt: '', width: String(VB.w), height: String(VB.h), draggable: 'false' });
     const svg = node('svg', { viewBox: '0 0 ' + VB.w + ' ' + VB.h, class: 'bd-ov', 'aria-hidden': 'true' });
     for (const [key, list] of Object.entries(parts)) {
@@ -66,9 +66,10 @@
       grp.addEventListener('click', () => onPick(key));
       grp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(key); } });
       svg.append(grp);
+      zonas[key] = grp;
     }
     wrap.append(img, svg);
-    return wrap;
+    return { wrap, zonas };
   }
 
   const fmtW = (iso) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return d + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][m - 1]; };
@@ -84,12 +85,57 @@
     flip.append(faceF, faceB); stage.append(flip);
     const chipRow = el('div', { class: 'bd-chips' });
     const panel = el('div', { class: 'bd-panel' });
-    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => { state.back = !state.back; flip.classList.toggle('back', state.back); draw(); } }, 'Girar');
+    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => girar(rot + 180) }, 'Girar');
     const sideLab = el('span', { class: 'bd-side' }, 'Frente');
+    const hint = el('p', { class: 'bd-hint muted' }, 'Desliza el cuerpo para girarlo');
+
+    // Giro: la figura da la vuelta de verdad. Se puede arrastrar con el dedo y al soltar
+    // se acomoda sola al frente o a la espalda, el que quede más cerca.
+    let rot = 0;
+    const caras = {
+      frente: view('frente', FRENTE, d.groups, state, pick),
+      espalda: view('espalda', ESPALDA, d.groups, state, pick),
+    };
+    faceF.append(caras.frente.wrap); faceB.append(caras.espalda.wrap);
+    const esEspalda = (deg) => { const a = ((deg % 360) + 360) % 360; return a > 90 && a < 270; };
+    function aplicar(deg, suaveT) {
+      rot = deg;
+      flip.style.transition = suaveT ? '' : 'none';
+      flip.style.transform = 'rotateY(' + deg.toFixed(1) + 'deg)';
+      stage.style.setProperty('--bd-giro', Math.abs(Math.sin(deg * Math.PI / 180)).toFixed(3));
+      const b = esEspalda(deg);
+      if (b !== state.back) { state.back = b; draw(); }
+    }
+    const girar = (deg) => aplicar(deg, true);
+    // Arrastre con el dedo o el mouse.
+    let arr = null;
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      arr = { x: e.clientX, y: e.clientY, rot, mov: false };
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!arr) return;
+      const dx = e.clientX - arr.x;
+      if (!arr.mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - arr.y)) { arr.mov = true; stage.setPointerCapture(e.pointerId); stage.classList.add('bd-drag'); }
+      if (arr.mov) { e.preventDefault(); aplicar(arr.rot + dx * 0.75, false); }
+    });
+    const soltar = () => {
+      if (!arr) return;
+      const movio = arr.mov; arr = null;
+      stage.classList.remove('bd-drag');
+      if (movio) girar(Math.round(rot / 180) * 180);
+    };
+    stage.addEventListener('pointerup', soltar);
+    stage.addEventListener('pointercancel', soltar);
 
     function draw() {
-      faceF.replaceChildren(view('frente', FRENTE, d.groups, state, pick));
-      faceB.replaceChildren(view('espalda', ESPALDA, d.groups, state, pick));
+      for (const lado of ['frente', 'espalda']) {
+        for (const [key, grp] of Object.entries(caras[lado].zonas)) {
+          const g = d.groups.find((x) => x.key === key), n = g ? g.week : 0;
+          grp.setAttribute('class', 'bd-z' + (n ? ' has' : '') + (state.sel === key ? ' sel' : ''));
+          grp.setAttribute('aria-pressed', state.sel === key ? 'true' : 'false');
+        }
+      }
       sideLab.textContent = state.back ? 'Espalda' : 'Frente';
       const vis = groups.filter((g) => g.view === (state.back ? 'espalda' : 'frente'));
       chipRow.replaceChildren(...vis.map((g) => el('button', {
@@ -102,7 +148,7 @@
     function pick(key) {
       state.sel = state.sel === key ? null : key;
       const g = d.groups.find((x) => x.key === key);
-      if (state.sel && g && g.view && g.key !== 'otros' && (g.view === 'espalda') !== state.back) { state.back = g.view === 'espalda'; flip.classList.toggle('back', state.back); }
+      if (state.sel && g && g.view && g.key !== 'otros' && (g.view === 'espalda') !== state.back) girar(rot + 180);
       draw(); fill();
       if (state.sel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
@@ -157,6 +203,6 @@
           el('h2', { style: 'margin:2px 0 0' }, '¿Qué entreno hoy?'),
           el('p', { class: 'muted', style: 'margin:4px 0 0;font-size:13.5px' }, 'Toca una zona y mira lo que Yohi te dejó ahí.')),
         el('div', { class: 'bd-turnbox' }, sideLab, turnBtn)),
-      stage, chipRow, panel);
+      stage, hint, chipRow, panel);
   };
 })();

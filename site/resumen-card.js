@@ -4,7 +4,9 @@
    Solo lleva datos de entrenamiento (series, kilos, récords); nunca medidas del cuerpo ni datos de salud. */
 (function () {
   const W = 1080, H = 1920, M = 80; // lienzo y margen lateral
-  // Poner su propia foto queda guardado hasta que Yohi lo autorice: con FOTO = true vuelve a aparecer.
+  // Guardado hasta que Yohi lo autorice. Poner los dos en true para encenderlo:
+  // resumenCardActivo muestra la tarjeta; FOTO agrega el poner una foto propia.
+  window.resumenCardActivo = false;
   const FOTO = false;
   const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
   const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];

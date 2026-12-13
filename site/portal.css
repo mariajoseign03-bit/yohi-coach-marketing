@@ -761,9 +761,12 @@ body.rc-noscroll{ overflow:hidden }
 .bd-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap }
 .bd-turnbox{ display:flex; align-items:center; gap:8px; flex:none }
 .bd-side{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
-.bd-stage{ perspective:1100px; display:grid; place-items:center }
-.bd-flip{ position:relative; width:min(300px,78vw); transition:transform .55s cubic-bezier(.3,1,.4,1); transform-style:preserve-3d }
-.bd-flip.back{ transform:rotateY(180deg) }
+.bd-stage{ perspective:1200px; display:grid; place-items:center; touch-action:pan-y; cursor:grab; --bd-giro:0 }
+.bd-stage.bd-drag{ cursor:grabbing; touch-action:none }
+.bd-flip{ position:relative; width:min(300px,78vw); transition:transform .6s cubic-bezier(.22,.9,.26,1); transform-style:preserve-3d; will-change:transform }
+.bd-flip::after{ content:''; position:absolute; left:18%; right:18%; bottom:-14px; height:16px; border-radius:50%;
+  background:radial-gradient(50% 50%,rgba(255,79,163,.45),transparent 70%); transform:scaleX(calc(1 - var(--bd-giro)*.35)); opacity:calc(.5 + var(--bd-giro)*.4) }
+.bd-hint{ margin:10px 0 0; text-align:center; font-size:12.5px }
 .bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
 .bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
 .bd-svg{ display:block; width:100%; height:auto }

@@ -249,7 +249,7 @@
     return pick;
   }
   async function renderHome() {
-    const [rt, ag, nt, ds] = await Promise.all([api('/api/routine'), presencial ? api('/api/agenda') : Promise.resolve(null), api('/api/notes'), api('/api/day-summary')]);
+    const [rt, ag, nt, ds] = await Promise.all([api('/api/routine'), presencial ? api('/api/agenda') : Promise.resolve(null), api('/api/notes'), window.resumenCardActivo ? api('/api/day-summary') : Promise.resolve({ ok: false, data: {} })]);
     const kids = [];
     const left = plan ? daysLeft(plan.end_date) : 0;
     const g = rt.ok ? todayGroup(rt.data) : null;
@@ -277,7 +277,7 @@
     }
 
     // 1b) Resumen del día para compartir en redes (solo si entrenó hoy o en los últimos 7 días)
-    if (ds.ok && ds.data.summary) kids.push(resumenCard(ds.data.summary, user.name.split(' ')[0]));
+    if (window.resumenCardActivo && ds.ok && ds.data.summary) kids.push(resumenCard(ds.data.summary, user.name.split(' ')[0]));
 
     // 2) Tu semana: puntos por día entrenado (registro de series) o sesión presencial realizada
     const mondayIso = (() => { const d = new Date(todayIso + 'T12:00:00Z'); const k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); })();
