@@ -2,15 +2,11 @@
    que Yohi dejó para esa zona. La silueta es un dibujo propio hecho con formas simples:
    no usa imágenes ni modelos externos, así que carga al instante en cualquier celular. */
 (function () {
-  // Silueta: media figura (lado derecho) de la cabeza a la entrepierna; la otra mitad es su espejo.
-  // Se suaviza con curvas, así que el cuerpo se ve humano y no armado con cuadrados.
-  const MEDIA = [[100, 8], [114, 24], [112, 46], [104, 56], [106, 62], [120, 67], [132, 82],
-    [138, 104], [139, 132], [136, 170], [133, 200], [130, 214],
-    [122, 212], [124, 186], [125, 152], [124, 122], [122, 96],
-    [119, 120], [114, 150], [119, 172], [128, 198],
-    [126, 222], [122, 252], [116, 292], [114, 308], [113, 334], [107, 372], [106, 392],
-    [113, 402], [96, 404], [94, 392], [93, 340], [95, 300], [96, 252], [100, 220]];
-  // Curva suave que pasa por todos los puntos (Catmull-Rom convertido a Bézier).
+  /* Dibujo anatómico propio: tronco y piernas en una pieza, los brazos aparte,
+     y encima cada músculo con su forma real (deltoides, pectorales, dorsal, glúteos…).
+     Todo son curvas calculadas aquí: no hay imágenes ni modelos externos. */
+
+  // Curva suave y cerrada que pasa por todos los puntos (Catmull-Rom convertido a Bézier).
   function suave(pts) {
     const n = pts.length, d = ['M' + pts[0][0] + ',' + pts[0][1]];
     for (let i = 0; i < n; i++) {
@@ -21,24 +17,51 @@
     }
     return d.join(' ') + 'Z';
   }
-  const CUERPO = suave(MEDIA.concat(MEDIA.slice(1, -1).reverse().map(([x, y]) => [200 - x, y])));
+  const esp = (pts) => pts.map(([x, y]) => [200 - x, y]);          // espejo
+  const cerrar = (mitad) => mitad.concat(esp(mitad.slice(1, -1)).reverse()); // media figura → figura entera
 
-  // Zonas tocables. Van recortadas dentro de la silueta, así que pueden ser formas simples.
-  // r = rectángulo redondeado [x, y, ancho, alto, radio] · e = elipse [cx, cy, rx, ry]
+  // Tronco, cabeza y piernas (mitad derecha, de la coronilla a la entrepierna).
+  const TRONCO = [[100, 8], [113, 25], [111, 48], [104, 58], [108, 65], [123, 70], [133, 84],
+    [130, 104], [125, 128], [120, 154], [124, 176], [129, 198],
+    [128, 232], [124, 268], [121, 305], [120, 322], [120, 340], [113, 374], [112, 392],
+    [118, 403], [103, 404], [104, 392], [105, 340], [104, 305], [103, 254], [100, 218]];
+  // Un brazo (el derecho), de hombro a mano.
+  const BRAZO = [[123, 67], [139, 86], [143, 112], [142, 142], [138, 178], [135, 206],
+    [134, 220], [125, 222], [123, 208], [126, 178], [129, 144], [132, 110], [131, 86]];
+  const D_TRONCO = suave(cerrar(TRONCO)), D_BRAZO_D = suave(BRAZO), D_BRAZO_I = suave(esp(BRAZO));
+  const PIEZAS = [D_TRONCO, D_BRAZO_D, D_BRAZO_I];
+
+  // Músculos. m:1 = se dibuja también su espejo. Cada uno lleva la forma real del músculo.
+  const M = (pts, m) => ({ d: suave(pts), m: m ? suave(esp(pts)) : null });
+  const BLOQUE = (x, y, w, h, r) => ({ r: [x, y, w, h, r] });
+
   const FRENTE = {
-    hombros: [['e', 72, 84, 18, 16], ['e', 128, 84, 18, 16]],
-    pecho: [['r', 76, 76, 48, 42, 17]],
-    biceps: [['e', 68, 120, 15, 32], ['e', 132, 120, 15, 32]],
-    core: [['r', 82, 122, 36, 62, 15]],
-    cuadriceps: [['e', 87, 254, 16, 46], ['e', 113, 254, 16, 46]],
-    aductores: [['r', 93, 224, 14, 56, 7]],
+    // Deltoides: el casquete del hombro.
+    hombros: [M([[121, 69], [134, 78], [141, 98], [137, 114], [129, 108], [124, 88]], 1)],
+    // Pectorales: dos abanicos que nacen en el esternón.
+    pecho: [M([[101, 80], [117, 81], [127, 92], [126, 110], [114, 119], [101, 118]], 1)],
+    biceps: [M([[128, 116], [138, 120], [141, 140], [137, 160], [129, 155], [127, 134]], 1)],
+    // Abdomen: el recto (los “cuadritos”) y los oblicuos a los lados.
+    core: [BLOQUE(90, 124, 9.5, 15, 3.5), BLOQUE(100.5, 124, 9.5, 15, 3.5),
+      BLOQUE(89.5, 142, 10.5, 15, 3.5), BLOQUE(100, 142, 10.5, 15, 3.5),
+      BLOQUE(89, 160, 11, 17, 3.5), BLOQUE(100, 160, 11, 17, 3.5),
+      M([[112, 136], [120, 146], [121, 170], [115, 186], [111, 172], [110, 146]], 1)],
+    // Cuádriceps: el recto femoral y, junto a la rodilla, el vasto interno.
+    cuadriceps: [M([[106, 224], [120, 232], [126, 258], [122, 288], [114, 302], [108, 276], [105, 248]], 1),
+      M([[105, 276], [113, 284], [114, 302], [107, 305], [103, 292]], 1)],
+    aductores: [M([[101, 224], [107, 234], [108, 266], [103, 286], [100, 266], [100, 234]], 1)],
   };
   const ESPALDA = {
-    espalda: [['r', 76, 72, 48, 64, 18]],
-    triceps: [['e', 68, 120, 15, 32], ['e', 132, 120, 15, 32]],
-    gluteos: [['e', 100, 200, 28, 24]],
-    isquios: [['e', 87, 258, 16, 44], ['e', 113, 258, 16, 44]],
-    gemelos: [['e', 89, 340, 11, 32], ['e', 111, 340, 11, 32]],
+    hombros: [M([[121, 69], [134, 78], [141, 98], [137, 114], [129, 108], [124, 88]], 1)],
+    // Espalda: trapecio (el rombo de arriba), dorsal ancho (la V) y lumbares.
+    espalda: [M([[100, 58], [120, 69], [131, 86], [118, 108], [100, 120]], 1),
+      M([[129, 100], [132, 120], [126, 146], [114, 160], [109, 142], [115, 116], [122, 104]], 1),
+      M([[100, 154], [112, 156], [116, 180], [100, 190]], 1)],
+    triceps: [M([[128, 112], [139, 116], [142, 140], [137, 162], [129, 157], [127, 132]], 1)],
+    gluteos: [M([[100, 190], [118, 193], [129, 207], [125, 225], [110, 230], [100, 218]], 1)],
+    isquios: [M([[106, 228], [121, 236], [127, 262], [122, 292], [114, 300], [108, 270]], 1)],
+    gemelos: [M([[107, 318], [118, 324], [120, 348], [114, 368], [108, 356], [106, 334]], 1),
+      M([[103, 320], [108, 326], [109, 350], [104, 366], [101, 348], [101, 332]], 1)],
   };
 
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -47,20 +70,24 @@
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
     return n;
   }
-  function shape(s) {
-    return s[0] === 'e'
-      ? node('ellipse', { cx: s[1], cy: s[2], rx: s[3], ry: s[4] })
-      : node('rect', { x: s[1], y: s[2], width: s[3], height: s[4], rx: s[5] });
+  function formas(list) {
+    const out = [];
+    for (const f of list) {
+      if (f.r) out.push(node('rect', { x: f.r[0], y: f.r[1], width: f.r[2], height: f.r[3], rx: f.r[4] }));
+      else { out.push(node('path', { d: f.d })); if (f.m) out.push(node('path', { d: f.m })); }
+    }
+    return out;
   }
 
-  /* Dibuja una vista. onPick(key) se llama al tocar una zona. */
   let clipN = 0;
+  /* Dibuja una vista. onPick(key) se llama al tocar un músculo. */
   function view(parts, groups, state, onPick) {
     const svg = node('svg', { viewBox: '0 0 200 440', class: 'bd-svg', 'aria-hidden': 'true' });
     const id = 'bdclip' + (++clipN);
     const defs = node('defs', {}), cp = node('clipPath', { id });
-    cp.append(node('path', { d: CUERPO })); defs.append(cp); svg.append(defs);
-    svg.append(node('path', { d: CUERPO, class: 'bd-n' }));
+    PIEZAS.forEach((d) => cp.append(node('path', { d })));
+    defs.append(cp); svg.append(defs);
+    PIEZAS.forEach((d) => svg.append(node('path', { d, class: 'bd-n' })));
     const zonas = node('g', { 'clip-path': 'url(#' + id + ')' });
     svg.append(zonas);
     for (const [key, list] of Object.entries(parts)) {
@@ -72,12 +99,12 @@
         'aria-label': (g ? g.label : key) + ': ' + (n ? n + (n === 1 ? ' ejercicio esta semana' : ' ejercicios esta semana') : 'sin ejercicios esta semana'),
         'aria-pressed': state.sel === key ? 'true' : 'false',
       });
-      grp.append(...list.map(shape));
+      grp.append(...formas(list));
       grp.addEventListener('click', () => onPick(key));
       grp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(key); } });
       zonas.append(grp);
     }
-    svg.append(node('path', { d: CUERPO, class: 'bd-edge' }));
+    PIEZAS.forEach((d) => svg.append(node('path', { d, class: 'bd-edge' })));
     return svg;
   }
 

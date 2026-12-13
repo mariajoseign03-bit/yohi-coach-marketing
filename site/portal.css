@@ -767,13 +767,16 @@ body.rc-noscroll{ overflow:hidden }
 .bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
 .bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
 .bd-svg{ display:block; width:100%; height:auto }
-.bd-n{ fill:rgba(255,214,232,.1) }
-.bd-edge{ fill:none; stroke:rgba(255,214,232,.3); stroke-width:1.6; pointer-events:none }
-.bd-z{ fill:rgba(255,214,232,.17); cursor:pointer; transition:fill .18s var(--ease-out) }
-.bd-z.has{ fill:rgba(255,79,163,.5) }
-.bd-z:hover{ fill:rgba(255,79,163,.65) }
-.bd-z.sel{ fill:var(--accent); filter:drop-shadow(0 0 10px rgba(255,79,163,.85)) }
-.bd-z:focus-visible{ outline:none; fill:var(--accent-soft) }
+.bd-n{ fill:rgba(255,214,232,.09) }
+.bd-edge{ fill:none; stroke:rgba(255,214,232,.32); stroke-width:1.6; pointer-events:none }
+.bd-z{ cursor:pointer }
+.bd-z *{ fill:rgba(255,214,232,.22); stroke:rgba(11,11,11,.55); stroke-width:.9; transition:fill .18s var(--ease-out) }
+.bd-z.has *{ fill:rgba(255,79,163,.62) }
+.bd-z:hover *{ fill:rgba(255,79,163,.78) }
+.bd-z.sel *{ fill:var(--accent) }
+.bd-z.sel{ filter:drop-shadow(0 0 9px rgba(255,79,163,.8)) }
+.bd-z:focus-visible{ outline:none }
+.bd-z:focus-visible *{ fill:var(--accent-soft) }
 .bd-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center }
 .bd-chip{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:999px; cursor:pointer;
   font:800 12.5px/1 var(--f-text); background:transparent; color:var(--muted); border:1.5px solid rgba(255,214,232,.2) }
