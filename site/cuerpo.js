@@ -2,10 +2,13 @@
    que Yohi dejó para esa zona. La silueta es un dibujo propio hecho con formas simples:
    no usa imágenes ni modelos externos, así que carga al instante en cualquier celular. */
 (function () {
-  /* La lámina anatómica es de Jo (ilustración propia de la marca). Encima van las zonas
-     tocables: polígonos invisibles que, cuando hay ejercicios, tiñen el músculo de rosa. */
-  const IMG = { frente: '/cuerpo-frente.webp', espalda: '/cuerpo-espalda.webp' };
+  /* El cuerpo es la lámina de la marca, en ocho posiciones de giro. Encima van las zonas
+     tocables de cada ángulo: al arrastrar, el cuerpo da la vuelta completa. */
   const VB = { w: 600, h: 1960, cx: 300 };
+  const PASOS = [0, 45, 90, 135, 180, 225, 270, 315];
+  const ARCH = { 0: '000', 45: '045', 90: '090', 135: '135', 180: '180', 225: '135', 270: '090', 315: '045' };
+  const ESPEJO = { 225: 1, 270: 1, 315: 1 };
+  const LADO = (a) => (a >= 135 && a <= 225 ? 'espalda' : 'frente');
 
   // Curva suave y cerrada que pasa por todos los puntos (Catmull-Rom convertido a Bézier).
   function suave(pts) {
@@ -18,29 +21,6 @@
     }
     return d.join(' ') + 'Z';
   }
-  const esp = (pts) => pts.map(([x, y]) => [2 * VB.cx - x, y]);
-  // M(puntos, 1) = también el del otro lado.
-  const M = (pts, m) => (m ? [suave(pts), suave(esp(pts))] : [suave(pts)]);
-  const R = (x, y, w, h, r) => ({ r: [x, y, w, h, r] });
-
-  // Zonas medidas sobre la propia lámina (lienzo 600×1960). Se define el lado izquierdo y se espeja.
-  const FRENTE = {
-    hombros: M([[74, 362], [118, 350], [152, 368], [168, 414], [162, 468], [124, 500], [86, 474], [64, 416]], 1),
-    pecho: M([[196, 378], [250, 366], [298, 370], [298, 522], [238, 512], [196, 470], [186, 424]], 1),
-    biceps: M([[74, 520], [128, 512], [146, 560], [142, 624], [110, 658], [74, 638], [60, 578]], 1),
-    core: M([[236, 554], [298, 546], [298, 814], [238, 792], [222, 712], [222, 624]], 1),
-    cuadriceps: M([[132, 904], [248, 896], [262, 1004], [258, 1130], [238, 1234], [204, 1292], [168, 1258], [146, 1140], [126, 1012]], 1),
-    aductores: M([[252, 900], [294, 908], [298, 1040], [286, 1146], [258, 1152], [248, 1030]], 1),
-  };
-  const ESPALDA = {
-    hombros: M([[70, 362], [120, 348], [158, 368], [172, 414], [164, 472], [118, 506], [76, 474], [58, 414]], 1),
-    espalda: M([[300, 278], [242, 292], [176, 378], [154, 502], [182, 622], [206, 760], [232, 868], [300, 884]], 1),
-    triceps: M([[64, 508], [126, 500], [142, 556], [138, 628], [104, 684], [66, 654], [54, 578]], 1),
-    gluteos: M([[300, 838], [222, 850], [182, 902], [180, 992], [216, 1062], [300, 1084]], 1),
-    isquios: M([[138, 1096], [262, 1092], [282, 1186], [274, 1296], [246, 1378], [196, 1388], [162, 1302], [132, 1198]], 1),
-    gemelos: M([[162, 1406], [250, 1402], [264, 1482], [256, 1572], [228, 1648], [186, 1646], [152, 1562], [148, 1472]], 1),
-  };
-
   const SVGNS = 'http://www.w3.org/2000/svg';
   function node(tag, attrs) {
     const n = document.createElementNS(SVGNS, tag);
@@ -48,27 +28,28 @@
     return n;
   }
 
-  /* Dibuja una vista: la lámina y encima las zonas. onPick(key) se llama al tocar una. */
-  function view(lado, parts, groups, state, onPick) {
-    const wrap = el('div', { class: 'bd-view' }), zonas = {};
-    const img = el('img', { class: 'bd-img', src: IMG[lado], alt: '', width: String(VB.w), height: String(VB.h), draggable: 'false' });
+  /* Una posición del giro: la foto y, encima, sus zonas. */
+  function cuadro(ang, groups, state, onPick) {
+    const arch = ARCH[ang], esp = !!ESPEJO[ang];
+    const wrap = el('div', { class: 'bd-fr' + (esp ? ' esp' : '') }), zonas = {};
+    wrap.append(el('img', { class: 'bd-img', src: '/cuerpo-' + arch + '.webp', alt: '', width: String(VB.w), height: String(VB.h), draggable: 'false' }));
     const svg = node('svg', { viewBox: '0 0 ' + VB.w + ' ' + VB.h, class: 'bd-ov', 'aria-hidden': 'true' });
-    for (const [key, list] of Object.entries(parts)) {
-      const g = groups.find((x) => x.key === key);
-      const n = (g ? g.week : 0);
+    const datos = (window.CUERPO_ZONAS || {})[arch] || {};
+    for (const [key, polis] of Object.entries(datos)) {
+      const g = groups.find((x) => x.key === key), n = g ? g.week : 0;
       const grp = node('g', {
         class: 'bd-z' + (n ? ' has' : '') + (state.sel === key ? ' sel' : ''),
         tabindex: '0', role: 'button',
         'aria-label': (g ? g.label : key) + ': ' + (n ? n + (n === 1 ? ' ejercicio esta semana' : ' ejercicios esta semana') : 'sin ejercicios esta semana'),
         'aria-pressed': state.sel === key ? 'true' : 'false',
       });
-      for (const f of list) grp.append(f.r ? node('rect', { x: f.r[0], y: f.r[1], width: f.r[2], height: f.r[3], rx: f.r[4] }) : node('path', { d: f }));
+      for (const p of polis) grp.append(node('path', { d: suave(p) }));
       grp.addEventListener('click', () => onPick(key));
       grp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(key); } });
       svg.append(grp);
       zonas[key] = grp;
     }
-    wrap.append(img, svg);
+    wrap.append(svg);
     return { wrap, zonas };
   }
 
@@ -80,66 +61,73 @@
     const groups = d.groups.filter((g) => g.key !== 'otros');
     const otros = d.groups.find((g) => g.key === 'otros');
     const stage = el('div', { class: 'bd-stage' });
-    const flip = el('div', { class: 'bd-flip' });
-    const faceF = el('div', { class: 'bd-face' }), faceB = el('div', { class: 'bd-face bd-back' });
-    const host3 = el('div', { class: 'b3-host' });
-    flip.append(faceF, faceB); stage.append(flip, host3);
-    let tres = null;  // cuerpo en 3D; si el aparato no puede, se queda la lámina que gira.
+    const pista = el('div', { class: 'bd-tt' });
+    stage.append(pista);
     const chipRow = el('div', { class: 'bd-chips' });
     const panel = el('div', { class: 'bd-panel' });
-    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => (tres ? tres.girar(Math.PI) : girar(rot + 180)) }, 'Girar');
     const sideLab = el('span', { class: 'bd-side' }, 'Frente');
     const hint = el('p', { class: 'bd-hint muted' }, 'Arrastra el cuerpo para girarlo');
+    const turnBtn = el('button', { class: 'btn ghost small bd-turn', type: 'button', onclick: () => anima(giro + 180) }, 'Girar');
 
-    // Giro: la figura da la vuelta de verdad. Se puede arrastrar con el dedo y al soltar
-    // se acomoda sola al frente o a la espalda, el que quede más cerca.
-    let rot = 0;
-    const caras = {
-      frente: view('frente', FRENTE, d.groups, state, pick),
-      espalda: view('espalda', ESPALDA, d.groups, state, pick),
-    };
-    faceF.append(caras.frente.wrap); faceB.append(caras.espalda.wrap);
-    const esEspalda = (deg) => { const a = ((deg % 360) + 360) % 360; return a > 90 && a < 270; };
-    function aplicar(deg, suaveT) {
-      rot = deg;
-      flip.style.transition = suaveT ? '' : 'none';
-      flip.style.transform = 'rotateY(' + deg.toFixed(1) + 'deg)';
-      stage.style.setProperty('--bd-giro', Math.abs(Math.sin(deg * Math.PI / 180)).toFixed(3));
-      const b = esEspalda(deg);
-      if (b !== state.back) { state.back = b; draw(); }
+    // Las ocho posiciones del giro, ya armadas; se muestra una a la vez.
+    const cuadros = {};
+    for (const a of PASOS) { cuadros[a] = cuadro(a, d.groups, state, pick); pista.append(cuadros[a].wrap); }
+    let giro = 0, actual = -1, anim = null;
+    const norm = (g) => ((g % 360) + 360) % 360;
+    const pasoDe = (g) => PASOS[Math.round(norm(g) / 45) % 8];
+    function mostrar(g) {
+      giro = g;
+      const a = pasoDe(g);
+      if (a !== actual) {
+        if (actual >= 0) cuadros[actual].wrap.classList.remove('on');
+        cuadros[a].wrap.classList.add('on');
+        actual = a;
+        const b = LADO(a) === 'espalda';
+        sideLab.textContent = a === 90 || a === 270 ? 'Perfil' : b ? 'Espalda' : 'Frente';
+        if (b !== state.back) { state.back = b; draw(); }
+      }
     }
-    const girar = (deg) => aplicar(deg, true);
-    // Arrastre con el dedo o el mouse.
+    // Giro animado hasta una posición (para el botón y para saltar al otro lado).
+    function anima(destino) {
+      if (anim) cancelAnimationFrame(anim);
+      const desde = giro, t0 = performance.now(), dur = 520;
+      const paso = (t) => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        mostrar(desde + (destino - desde) * e);
+        anim = k < 1 ? requestAnimationFrame(paso) : null;
+      };
+      anim = requestAnimationFrame(paso);
+    }
+    // Arrastre: el cuerpo sigue el dedo y al soltar se acomoda en la posición más cercana.
     let arr = null;
-    stage.addEventListener('pointerdown', (e) => {
+    pista.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      arr = { x: e.clientX, y: e.clientY, rot, mov: false };
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      arr = { x: e.clientX, y: e.clientY, giro, mov: false };
     });
-    stage.addEventListener('pointermove', (e) => {
+    pista.addEventListener('pointermove', (e) => {
       if (!arr) return;
       const dx = e.clientX - arr.x;
-      if (!arr.mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - arr.y)) { arr.mov = true; stage.setPointerCapture(e.pointerId); stage.classList.add('bd-drag'); }
-      if (arr.mov) { e.preventDefault(); aplicar(arr.rot + dx * 0.75, false); }
+      if (!arr.mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - arr.y)) { arr.mov = true; pista.setPointerCapture(e.pointerId); stage.classList.add('bd-drag'); }
+      if (arr.mov) { e.preventDefault(); mostrar(arr.giro + dx * 0.75); }
     });
     const soltar = () => {
       if (!arr) return;
       const movio = arr.mov; arr = null;
       stage.classList.remove('bd-drag');
-      if (movio) girar(Math.round(rot / 180) * 180);
+      if (movio) mostrar(Math.round(giro / 45) * 45);
     };
-    stage.addEventListener('pointerup', soltar);
-    stage.addEventListener('pointercancel', soltar);
+    pista.addEventListener('pointerup', soltar);
+    pista.addEventListener('pointercancel', soltar);
 
     function draw() {
-      for (const lado of ['frente', 'espalda']) {
-        for (const [key, grp] of Object.entries(caras[lado].zonas)) {
+      for (const a of PASOS) {
+        for (const [key, grp] of Object.entries(cuadros[a].zonas)) {
           const g = d.groups.find((x) => x.key === key), n = g ? g.week : 0;
           grp.setAttribute('class', 'bd-z' + (n ? ' has' : '') + (state.sel === key ? ' sel' : ''));
           grp.setAttribute('aria-pressed', state.sel === key ? 'true' : 'false');
         }
       }
-      if (tres) tres.pintar(d.groups, state.sel);
-      sideLab.textContent = state.back ? 'Espalda' : 'Frente';
       const vis = groups.filter((g) => g.view === (state.back ? 'espalda' : 'frente'));
       chipRow.replaceChildren(...vis.map((g) => el('button', {
         class: 'bd-chip' + (g.week ? ' has' : '') + (state.sel === g.key ? ' sel' : ''), type: 'button',
@@ -152,7 +140,7 @@
       state.sel = state.sel === key ? null : key;
       const g = d.groups.find((x) => x.key === key);
       if (state.sel && g && g.view && g.key !== 'otros' && (g.view === 'espalda') !== state.back) {
-        if (tres) tres.aLado(g.view === 'espalda'); else girar(rot + 180);
+        anima(giro + (g.view === 'espalda' ? 180 : -180));
       }
       draw(); fill();
       if (state.sel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -202,17 +190,7 @@
     }
 
     draw(); fill();
-    // El cuerpo es la lámina de Jo. El maniquí 3D queda guardado: con USAR_3D = true se enciende.
-    const USAR_3D = false;
-    if (USAR_3D && window.body3D) {
-      window.body3D(host3, {
-        onPick: pick,
-        onLado: (b) => { if (b !== state.back) { state.back = b; draw(); } },
-      }).then((api) => {
-        tres = api; stage.classList.add('b3-on'); hint.textContent = 'Arrastra el cuerpo para girarlo 360°';
-        api.pintar(d.groups, state.sel);
-      }).catch(() => { /* se queda la lámina */ });
-    }
+    mostrar(0);
     return el('section', { class: 'card bd' },
       el('div', { class: 'bd-top' },
         el('div', {}, el('span', { class: 'kick' }, 'Mi cuerpo'),

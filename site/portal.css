@@ -761,22 +761,14 @@ body.rc-noscroll{ overflow:hidden }
 .bd-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap }
 .bd-turnbox{ display:flex; align-items:center; gap:8px; flex:none }
 .bd-side{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
-.bd-stage{ perspective:1200px; display:grid; place-items:center; touch-action:pan-y; cursor:grab; --bd-giro:0 }
+.bd-stage{ display:grid; place-items:center; touch-action:pan-y; cursor:grab }
 .bd-stage.bd-drag{ cursor:grabbing; touch-action:none }
-.bd-flip{ position:relative; width:min(300px,78vw); transition:transform .6s cubic-bezier(.22,.9,.26,1); transform-style:preserve-3d; will-change:transform }
-.bd-flip::after{ content:''; position:absolute; left:18%; right:18%; bottom:-14px; height:16px; border-radius:50%;
-  background:radial-gradient(50% 50%,rgba(255,79,163,.45),transparent 70%); transform:scaleX(calc(1 - var(--bd-giro)*.35)); opacity:calc(.5 + var(--bd-giro)*.4) }
+.bd-tt{ position:relative; width:min(300px,78vw); aspect-ratio:600/1960 }
+.bd-fr{ position:absolute; inset:0; opacity:0; pointer-events:none }
+.bd-fr.on{ opacity:1; pointer-events:auto }
+.bd-fr.esp{ transform:scaleX(-1) }
 .bd-hint{ margin:10px 0 0; text-align:center; font-size:12.5px }
-.b3-host{ display:none; width:min(320px,82vw); touch-action:pan-y }
-.b3-host.b3-drag{ touch-action:none }
-.b3-cv{ display:block; width:100%; height:auto; cursor:grab }
-.b3-host.b3-drag .b3-cv{ cursor:grabbing }
-.bd-stage.b3-on .bd-flip{ display:none }
-.bd-stage.b3-on .b3-host{ display:block }
-.bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
-.bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
-.bd-svg{ display:block; width:100%; height:auto }
-/* Lámina anatómica con las zonas encima: el rosa se mezcla con el músculo y deja ver sus fibras. */
+/* Lámina con las zonas encima: el rosa se mezcla con el músculo y deja ver sus fibras. */
 .bd-view{ position:relative; line-height:0 }
 .bd-img{ display:block; width:100%; height:auto; user-select:none; -webkit-user-drag:none }
 .bd-ov{ position:absolute; inset:0; width:100%; height:100%; mix-blend-mode:screen }
