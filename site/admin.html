@@ -855,7 +855,7 @@
     const pendingList = pend.data.pending || [];
     const asked = ag.ok ? ag.data.bookings.filter((b) => b.status === 'requested').length : 0;
     const parts = location.hash.slice(1).split('/');
-    const tab = ['hoy', 'resumen', 'alumnos', 'planes', 'renovaciones', 'agenda'].includes(parts[0]) ? parts[0] : (parts[0] === 'alumno' ? 'alumnos' : 'hoy');
+    const tab = ['hoy', 'resumen', 'alumnos', 'planes', 'renovaciones', 'agenda'].includes(parts[0]) ? parts[0] : (parts[0] === 'alumno' ? 'alumnos' : parts[0] === 'zonas' ? 'resumen' : 'hoy');
     const ICONS = {
       hoy: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
       alumnos: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>',
@@ -943,6 +943,56 @@
     }
 
     // --- Resumen: cifras del mes, sesiones por semana, adherencia, horas más pedidas y a quién mirar ---
+    // --- Zonas del cuerpo: el sistema propone la zona de cada ejercicio y Yohi la corrige ---
+    function zonasView() {
+      const box = el('div', { class: 'stack' }, el('p', { class: 'muted' }, 'Cargando…'));
+      api('/api/admin/muscles').then((r) => {
+        if (!r.ok) { box.replaceChildren(el('p', { class: 'err' }, 'No pudimos cargar los ejercicios.')); return; }
+        const { muscles, items } = r.data;
+        const byKey = Object.fromEntries(muscles.map((m) => [m.key, m.label]));
+        const buscar = el('input', { type: 'search', placeholder: 'Buscar un ejercicio…', 'aria-label': 'Buscar un ejercicio' });
+        const filtro = el('select', { 'aria-label': 'Filtrar por zona' }, el('option', { value: '' }, 'Todas las zonas'),
+          ...muscles.map((m) => el('option', { value: m.key }, m.label)), el('option', { value: '_manual' }, 'Solo las que corregiste'));
+        const lista = el('div', { class: 'list' });
+        const msg = el('p', { class: 'muted', role: 'status', style: 'margin:0;min-height:1.2em;font-size:13px' });
+        const fila = (it) => {
+          const sel = el('select', { 'aria-label': 'Zona de ' + it.name }, ...muscles.map((m) => el('option', { value: m.key }, m.label)));
+          sel.value = it.muscle;
+          const tag = el('span', { class: 'chip' + (it.manual ? '' : ' mute') }, it.manual ? 'Corregido' : 'Automático');
+          sel.addEventListener('change', async () => {
+            const antes = it.muscle; it.muscle = sel.value; sel.disabled = true;
+            const q = await api('/api/admin/muscles', { name: it.name, muscle: sel.value });
+            sel.disabled = false;
+            if (!q.ok) { it.muscle = antes; sel.value = antes; msg.textContent = q.data.error || 'No se pudo guardar.'; return; }
+            it.manual = q.data.muscle !== it.auto;
+            tag.textContent = it.manual ? 'Corregido' : 'Automático';
+            tag.className = 'chip' + (it.manual ? '' : ' mute');
+            msg.textContent = '✓ ' + it.name + ' → ' + byKey[sel.value];
+          });
+          return el('div', { class: 'item card', style: 'padding:14px 16px' },
+            el('div', { style: 'flex:1;min-width:140px' }, el('strong', {}, it.name),
+              el('div', { class: 'muted', style: 'font-size:12.5px' }, it.veces + (it.veces === 1 ? ' vez en rutinas' : ' veces en rutinas'))),
+            tag, el('div', { style: 'min-width:170px' }, sel));
+        };
+        const pintar = () => {
+          const t = plain(buscar.value), f = filtro.value;
+          const vis = items.filter((it) => (!t || plain(it.name).includes(t)) && (!f || (f === '_manual' ? it.manual : it.muscle === f)));
+          lista.replaceChildren(...(vis.length ? vis.map(fila) : [el('p', { class: 'muted' }, 'Ningún ejercicio con ese filtro.')]));
+        };
+        buscar.addEventListener('input', pintar); filtro.addEventListener('change', pintar);
+        const cuenta = muscles.map((m) => [m.label, items.filter((i) => i.muscle === m.key).length]).filter(([, n]) => n);
+        box.replaceChildren(
+          el('section', { class: 'card', style: 'display:grid;gap:10px' },
+            el('h2', { style: 'margin:0' }, 'Zonas del cuerpo'),
+            el('p', { class: 'muted', style: 'margin:0;font-size:13.5px' }, 'Con esto las alumnas tocan una zona en su silueta y ven los ejercicios que les dejaste ahí. El sistema propone la zona por el nombre; si alguno quedó mal, cámbialo aquí y queda corregido en todas las rutinas.'),
+            el('div', { class: 'row' }, ...cuenta.map(([l, n]) => el('span', { class: 'chip mute' }, l + ' · ' + n)))),
+          el('div', { class: 'row', style: 'gap:10px' }, el('div', { style: 'flex:2;min-width:180px' }, buscar), el('div', { style: 'flex:1;min-width:150px' }, filtro)),
+          msg, lista);
+        pintar();
+      });
+      return [box];
+    }
+
     function resumenView() {
       const box = el('div', { class: 'dsh' }, el('p', { class: 'muted' }, 'Cargando…'));
       const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -972,7 +1022,11 @@
             el('div', { class: 'heat' }, ...DN.map((x) => el('span', {}, x)), ...d.heat.map((n, i) => el('i', { title: DN[i] + ': ' + n, style: 'background:' + (n ? 'rgba(255,79,163,' + (0.2 + 0.75 * n / hmax).toFixed(2) + ')' : 'rgba(255,255,255,.06)') })))),
           el('section', { class: 'pc' }, el('h3', {}, 'Necesitan tu atención'), att.length ? el('div', {}, ...att) : el('p', { class: 'line-empty' }, 'Todo tranquilo por ahora 🎉')));
       });
-      return [el('h2', { style: 'margin-top:0' }, 'Resumen'), box];
+      return [el('h2', { style: 'margin-top:0' }, 'Resumen'), box,
+        el('a', { class: 'card item', href: '#zonas', style: 'text-decoration:none;color:inherit;margin-top:16px' },
+          el('div', { style: 'flex:1;min-width:0' }, el('strong', {}, 'Zonas del cuerpo'),
+            el('div', { class: 'muted', style: 'font-size:13px' }, 'Revisa a qué zona va cada ejercicio en la silueta de tus alumnas.')),
+          el('span', { class: 'chip mute' }, 'Revisar →'))];
     }
 
     // --- Alumnos: cuentas por aprobar + lista ---
@@ -1256,7 +1310,7 @@
     let content;
     if (tab === 'hoy') content = hoyView();
     else if (tab === 'agenda') content = ag.ok ? agendaSection(ag.data, students) : [el('p', { class: 'err' }, 'No se pudo cargar la agenda.')];
-    else if (tab === 'resumen') content = resumenView();
+    else if (tab === 'resumen') content = parts[0] === 'zonas' ? zonasView() : resumenView();
     else if (tab === 'renovaciones') content = renovacionesView();
     else if (tab === 'planes') content = planesView(parts[0] === 'planes' && parts[1] ? Number(parts[1]) : null);
     else {

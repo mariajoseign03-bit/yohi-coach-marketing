@@ -755,3 +755,42 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 body.rc-noscroll{ overflow:hidden }
 .rc-status{ margin:0; min-height:1.2em; font-size:13px }
 @media (max-width:560px){ .rc-body{ grid-template-columns:1fr; justify-items:center } .rc-ctl{ width:100% } }
+
+/* Mi cuerpo: silueta por zonas */
+.bd{ display:grid; gap:14px }
+.bd-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.bd-turnbox{ display:flex; align-items:center; gap:8px; flex:none }
+.bd-side{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
+.bd-stage{ perspective:1100px; display:grid; place-items:center }
+.bd-flip{ position:relative; width:min(260px,72vw); transition:transform .55s cubic-bezier(.3,1,.4,1); transform-style:preserve-3d }
+.bd-flip.back{ transform:rotateY(180deg) }
+.bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
+.bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
+.bd-svg{ display:block; width:100%; height:auto }
+.bd-n{ fill:rgba(255,214,232,.1) }
+.bd-edge{ fill:none; stroke:rgba(255,214,232,.3); stroke-width:1.6; pointer-events:none }
+.bd-z{ fill:rgba(255,214,232,.17); cursor:pointer; transition:fill .18s var(--ease-out) }
+.bd-z.has{ fill:rgba(255,79,163,.5) }
+.bd-z:hover{ fill:rgba(255,79,163,.65) }
+.bd-z.sel{ fill:var(--accent); filter:drop-shadow(0 0 10px rgba(255,79,163,.85)) }
+.bd-z:focus-visible{ outline:none; fill:var(--accent-soft) }
+.bd-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center }
+.bd-chip{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:999px; cursor:pointer;
+  font:800 12.5px/1 var(--f-text); background:transparent; color:var(--muted); border:1.5px solid rgba(255,214,232,.2) }
+.bd-chip.has{ color:var(--fg); border-color:rgba(255,109,180,.5) }
+.bd-chip.sel{ background:var(--accent); color:var(--on-accent); border-color:transparent }
+.bd-chip i{ display:grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; font-style:normal; font-size:11px; background:rgba(255,79,163,.25); color:var(--accent-soft) }
+.bd-chip.sel i{ background:rgba(11,11,11,.22); color:var(--on-accent) }
+.bd-panel{ border-top:1px solid rgba(255,214,232,.12); padding-top:14px }
+.bd-head{ display:flex; align-items:center; justify-content:space-between; gap:10px }
+.bd-head h3{ margin:0; font:400 21px/1.1 var(--f-display); letter-spacing:.03em; text-transform:uppercase }
+.bd-x{ min-width:40px; min-height:40px; border-radius:50%; border:1.5px solid rgba(255,214,232,.22); background:transparent; color:var(--muted); cursor:pointer; font-size:14px }
+.bd-sub{ margin:10px 0 8px; font:800 11.5px/1.3 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
+.bd-sub.mt{ margin-top:18px }
+.bd-list{ display:grid; gap:8px }
+.bd-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-radius:16px; background:rgba(255,255,255,.04) }
+.bd-row.hist{ background:transparent; border:1px solid rgba(255,214,232,.1) }
+.bd-row strong{ display:block; font-size:14.5px; overflow-wrap:anywhere }
+.bd-day{ display:block; margin-top:2px; font-size:12px; color:var(--muted) }
+.bd-meta{ flex:none; font:800 13px/1 var(--f-text); color:var(--accent-soft); text-align:right }
+@media (prefers-reduced-motion:reduce){ .bd-flip{ transition:none } }

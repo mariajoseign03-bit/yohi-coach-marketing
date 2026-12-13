@@ -18,6 +18,7 @@
 <script src="/mocca.js"></script>
 <script src="/informe.js"></script>
 <script src="/resumen-card.js"></script>
+<script src="/cuerpo.js"></script>
 <script src="/training.js"></script>
 <script>
 (async function () {
@@ -35,6 +36,7 @@
       el('p', { class: 'hello' }, 'Hola, ' + user.name.split(' ')[0])),
     el('button', { class: 'btn ghost small top-out', type: 'button', onclick: logout, 'aria-label': 'Cerrar sesión' }, 'Salir'));
 
+  const bodyBox = el('div', {});
   const agendaBox = el('section', { class: 'card', id: 'agenda' });
   const trainingBox = el('section', { class: 'card', id: 'entrenamiento' });
   const medBox = el('section', { class: 'card', id: 'mediciones' });
@@ -426,7 +428,7 @@
     agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     renovar: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
   };
-  const TABS = [['inicio', 'Inicio', homeBox], ['rutina', 'Rutina', trainingBox], ['progreso', 'Progreso', progBox], ['chat', 'Chat', chatBox], ['agenda', 'Agenda', el('div', { class: 'stack' }, agendaBox, histBox)], ['renovar', 'Renovar', renewBox]];
+  const TABS = [['inicio', 'Inicio', homeBox], ['rutina', 'Rutina', el('div', { class: 'stack' }, bodyBox, trainingBox)], ['progreso', 'Progreso', progBox], ['chat', 'Chat', chatBox], ['agenda', 'Agenda', el('div', { class: 'stack' }, agendaBox, histBox)], ['renovar', 'Renovar', renewBox]];
   const panels = {};
   const main = el('div', {});
   for (const [id, , node] of TABS) { const w = el('div', { class: 'tabpanel', id: 'tab-' + id, hidden: '' }, node); panels[id] = w; main.append(w); }
@@ -437,11 +439,22 @@
     a.append(label); links[id] = a; return a;
   })));
   let started = false;
+  // Mi cuerpo: se carga una sola vez, al entrar a Rutina.
+  let bodyLoaded = false;
+  async function renderBody() {
+    if (bodyLoaded) return;
+    bodyLoaded = true;
+    const r = await api('/api/body');
+    if (r.ok) bodyBox.replaceChildren(bodyMap(r.data));
+    else bodyLoaded = false;
+  }
+
   function showTab() {
     const id = panels[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
     for (const k of Object.keys(panels)) { panels[k].hidden = k !== id; links[k].classList.toggle('on', k === id); if (k === id) links[k].setAttribute('aria-current', 'page'); else links[k].removeAttribute('aria-current'); }
     if (id === 'inicio' && started) renderHome();
     if (id === 'progreso' && started) renderProgress();
+    if (id === 'rutina') renderBody();
     if (id === 'renovar') renderRenew();
     started = true;
     window.scrollTo(0, 0);

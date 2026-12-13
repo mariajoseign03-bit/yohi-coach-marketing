@@ -1756,6 +1756,108 @@ async function myDaySummary(req, env, url) {
   });
 }
 
+/* ---------- zonas del cuerpo ---------- */
+// Zonas que se pueden tocar en la silueta. `view` dice en qué vista se muestran.
+const MUSCLES = [
+  { key: 'hombros', label: 'Hombros', view: 'frente' },
+  { key: 'pecho', label: 'Pecho', view: 'frente' },
+  { key: 'biceps', label: 'Bíceps', view: 'frente' },
+  { key: 'core', label: 'Abdomen', view: 'frente' },
+  { key: 'cuadriceps', label: 'Cuádriceps', view: 'frente' },
+  { key: 'aductores', label: 'Aductores', view: 'frente' },
+  { key: 'espalda', label: 'Espalda', view: 'espalda' },
+  { key: 'triceps', label: 'Tríceps', view: 'espalda' },
+  { key: 'gluteos', label: 'Glúteos', view: 'espalda' },
+  { key: 'isquios', label: 'Isquiotibiales', view: 'espalda' },
+  { key: 'gemelos', label: 'Gemelos', view: 'espalda' },
+  { key: 'otros', label: 'Otros', view: 'frente' },
+];
+const MUSCLE_KEYS = new Set(MUSCLES.map((m) => m.key));
+// Nombre normalizado: sirve de clave y para buscar palabras (sin tildes ni mayúsculas).
+const nameKey = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9°+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+// Palabras con las que el sistema propone la zona. Se revisan en este orden.
+const MUSCLE_RULES = [
+  ['isquios', ['peso muerto', 'femoral', 'isquio']],
+  ['gemelos', ['talon', 'gemelo', 'pantorrilla', 'soleo']],
+  ['aductores', ['aductor', 'aduccion']],
+  ['gluteos', ['hip thrust', 'gluteo', 'abduccion', 'abductor']],
+  ['cuadriceps', ['sentadilla', 'hack squat', 'hack squad', 'belt squat', 'prensa', 'extension de cuadriceps', 'extension cuadriceps', 'estocada', 'bulgara', 'zancada', 'step up', 'subida al cajon']],
+  ['core', ['crunch', 'abdominal', 'abdomen', 'plancha', 'dead bug', 'bird dog', 'pallof', 'pall of', 'rueda abdominal', 'oblicuo', 'core']],
+  ['biceps', ['curl de biceps', 'biceps', 'curl martillo', 'curl predicador']],
+  ['triceps', ['triceps', 'press frances', 'fondos en banco', 'patada de triceps']],
+  ['espalda', ['remo', 'jalon', 'dominada', 'shrug', 'pull over', 'pullover', 'gironda', 'dorsal', 'espalda', 'face pull']],
+  ['hombros', ['press militar', 'elevacion lateral', 'elevaciones lateral', 'elevacion frontal', 'elevaciones frontal', 'vuelos', 'hombro', 'deltoide', 'press hombro']],
+  ['pecho', ['chest press', 'press banca', 'press inclinado', 'press declinado', 'pec fly', 'apertura', 'flexiones', 'push up', 'pecho', 'press de pecho']],
+];
+// Propone la zona a partir del nombre. En superseries (“A + B”) manda el primer ejercicio.
+function guessMuscle(name) {
+  const full = nameKey(name);
+  if (!full) return 'otros';
+  for (const part of full.split('+').map((x) => x.trim()).filter(Boolean).concat([full])) {
+    for (const [key, words] of MUSCLE_RULES) if (words.some((w) => part.includes(w))) return key;
+  }
+  return 'otros';
+}
+async function muscleOverrides(env) {
+  const { results } = await env.DB.prepare('SELECT name_key, muscle FROM exercise_muscles').all();
+  return new Map(results.map((r) => [r.name_key, r.muscle]));
+}
+const muscleOf = (name, over) => over.get(nameKey(name)) || guessMuscle(name);
+
+// Alumna: su cuerpo por zonas. Devuelve lo de la rutina vigente y el historial de cada zona.
+async function myBody(req, env) {
+  const user = await currentUser(req, env);
+  if (!user) return fail(401, 'No has iniciado sesión.');
+  const today = todayCL(env);
+  const over = await muscleOverrides(env);
+  const routine = await env.DB.prepare('SELECT id, week_of, name FROM routines WHERE user_id = ? AND week_of <= ? ORDER BY week_of DESC LIMIT 1').bind(user.id, today).first();
+  let week = [];
+  if (routine) {
+    const { results } = await env.DB.prepare('SELECT id, pos, name, sets, reps, day, notes, target_load, unit, target_rir FROM routine_exercises WHERE routine_id = ? ORDER BY pos').bind(routine.id).all();
+    week = results.map((e) => ({ ...e, muscle: muscleOf(e.name, over) }));
+  }
+  // Historial: todo lo que Yohi le ha dejado alguna vez, con la última vez y su mejor peso.
+  const { results: hist } = await env.DB.prepare(
+    `SELECT re.name AS name, MAX(r.week_of) AS last_week, COUNT(*) AS veces, re.unit AS unit
+       FROM routine_exercises re JOIN routines r ON r.id = re.routine_id
+      WHERE r.user_id = ? GROUP BY LOWER(TRIM(re.name)) ORDER BY last_week DESC LIMIT 400`,
+  ).bind(user.id).all();
+  const { results: best } = await env.DB.prepare(
+    `SELECT re.name AS name, MAX(tl.kg) AS kg FROM training_logs tl JOIN routine_exercises re ON re.id = tl.exercise_id
+      WHERE tl.user_id = ? AND tl.set_type = 'work' AND tl.kg > 0 GROUP BY LOWER(TRIM(re.name))`,
+  ).bind(user.id).all();
+  const bestBy = new Map(best.map((r) => [nameKey(r.name), r.kg]));
+  const weekKeys = new Set(week.map((e) => nameKey(e.name)));
+  const history = hist.filter((h) => !weekKeys.has(nameKey(h.name)))
+    .map((h) => ({ name: h.name, muscle: muscleOf(h.name, over), last_week: h.last_week, veces: h.veces, unit: h.unit === 'lbs' ? 'lbs' : 'kg', best: bestBy.get(nameKey(h.name)) || null }));
+  const groups = MUSCLES.map((m) => ({ ...m, week: week.filter((e) => e.muscle === m.key).length, hist: history.filter((e) => e.muscle === m.key).length }));
+  return json({ ok: true, groups, week_of: routine ? routine.week_of : null, routine_name: routine ? routine.name : null, week, history });
+}
+
+// Yohi: lista de ejercicios con la zona que tienen y cuál propuso el sistema.
+async function adminMuscles(req, env) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  const over = await muscleOverrides(env);
+  const { results } = await env.DB.prepare('SELECT TRIM(name) AS name, COUNT(*) AS veces FROM routine_exercises GROUP BY LOWER(TRIM(name)) ORDER BY veces DESC, LOWER(TRIM(name))').all();
+  const items = results.map((r) => {
+    const k = nameKey(r.name), auto = guessMuscle(r.name);
+    return { name: r.name, key: k, veces: r.veces, muscle: over.get(k) || auto, auto, manual: over.has(k) };
+  });
+  return json({ ok: true, muscles: MUSCLES, items });
+}
+async function adminSetMuscle(req, env) {
+  if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
+  const b = await readBody(req);
+  if (!b) return fail(400, 'Solicitud inválida.');
+  const key = nameKey(b.name || '');
+  const muscle = String(b.muscle || '');
+  if (!key) return fail(400, 'Falta el ejercicio.');
+  if (!MUSCLE_KEYS.has(muscle)) return fail(400, 'Zona del cuerpo inválida.');
+  if (muscle === guessMuscle(key)) await env.DB.prepare('DELETE FROM exercise_muscles WHERE name_key = ?').bind(key).run();
+  else await env.DB.prepare("INSERT INTO exercise_muscles (name_key, muscle, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(name_key) DO UPDATE SET muscle = excluded.muscle, updated_at = excluded.updated_at").bind(key, muscle).run();
+  return json({ ok: true, name_key: key, muscle });
+}
+
 // Resumen de Yohi: cifras del mes, sesiones por semana, adherencia, horas más pedidas y a quién mirar.
 async function adminSummary(req, env) {
   if (!(await requireAdmin(req, env))) return fail(403, 'Sin permiso.');
@@ -1849,6 +1951,9 @@ export default {
         case 'POST /api/admin/anamnesis': return await adminSaveAnamnesis(req, env);
         case 'GET /api/progress': return await myProgress(req, env);
         case 'GET /api/day-summary': return await myDaySummary(req, env, url);
+        case 'GET /api/body': return await myBody(req, env);
+        case 'GET /api/admin/muscles': return await adminMuscles(req, env);
+        case 'POST /api/admin/muscles': return await adminSetMuscle(req, env);
         case 'POST /api/admin/comment': return await adminComment(req, env);
         case 'GET /api/admin/notes': return await adminNotes(req, env, url);
         case 'POST /api/admin/notes': return await adminAddNote(req, env);
