@@ -766,14 +766,15 @@ body.rc-noscroll{ overflow:hidden }
 .bd-tt{ position:relative; width:min(215px,56vw); aspect-ratio:600/1960 }
 /* Resplandor suave detrás del cuerpo, para que no se vea una foto pegada sobre la tarjeta. */
 .bd-tt::before{ content:''; position:absolute; left:-18%; right:-18%; top:4%; bottom:2%; border-radius:50%; pointer-events:none;
-  background:radial-gradient(60% 46% at 50% 44%,rgba(255,79,163,.16),transparent 70%) }
+  background:radial-gradient(56% 42% at 50% 42%,rgba(255,79,163,.22),rgba(255,79,163,.07) 58%,transparent 74%) }
 .bd-fr{ position:absolute; inset:0; opacity:0; pointer-events:none }
 .bd-fr.on{ opacity:1; pointer-events:auto }
 .bd-fr.esp{ transform:scaleX(-1) }
 .bd-hint{ margin:10px 0 0; text-align:center; font-size:12.5px }
 /* Lámina con las zonas encima: el rosa se mezcla con el músculo y deja ver sus fibras. */
 .bd-view{ position:relative; line-height:0 }
-.bd-img{ display:block; width:100%; height:auto; user-select:none; -webkit-user-drag:none }
+.bd-img{ display:block; width:100%; height:auto; user-select:none; -webkit-user-drag:none;
+  filter:drop-shadow(0 0 9px rgba(255,79,163,.28)) drop-shadow(0 0 22px rgba(255,79,163,.14)) }
 .bd-ov{ position:absolute; inset:0; width:100%; height:100%; mix-blend-mode:screen;
   -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat }
 .bd-z{ cursor:pointer }
