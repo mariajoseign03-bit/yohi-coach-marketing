@@ -761,9 +761,9 @@ body.rc-noscroll{ overflow:hidden }
 .bd-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap }
 .bd-turnbox{ display:flex; align-items:center; gap:8px; flex:none }
 .bd-side{ font:800 12px/1 var(--f-text); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft) }
-.bd-stage{ display:grid; place-items:center; touch-action:pan-y; cursor:grab }
+.bd-stage{ display:grid; place-items:center; touch-action:pan-y; cursor:grab; overflow:hidden }
 .bd-stage.bd-drag{ cursor:grabbing; touch-action:none }
-.bd-tt{ position:relative; width:min(300px,78vw); aspect-ratio:600/1960 }
+.bd-tt{ position:relative; width:min(215px,56vw); aspect-ratio:600/1960 }
 /* Resplandor suave detrás del cuerpo, para que no se vea una foto pegada sobre la tarjeta. */
 .bd-tt::before{ content:''; position:absolute; left:-18%; right:-18%; top:4%; bottom:2%; border-radius:50%; pointer-events:none;
   background:radial-gradient(60% 46% at 50% 44%,rgba(255,79,163,.16),transparent 70%) }
