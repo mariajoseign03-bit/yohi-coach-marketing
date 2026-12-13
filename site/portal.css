@@ -767,16 +767,19 @@ body.rc-noscroll{ overflow:hidden }
 .bd-face{ backface-visibility:hidden; -webkit-backface-visibility:hidden }
 .bd-face.bd-back{ position:absolute; inset:0; transform:rotateY(180deg) }
 .bd-svg{ display:block; width:100%; height:auto }
-.bd-n{ fill:rgba(255,214,232,.09) }
-.bd-edge{ fill:none; stroke:rgba(255,214,232,.32); stroke-width:1.6; pointer-events:none }
+/* Músculos en gris oscuro con las fibras iluminadas; el rosa marca lo que entrena. */
+.bd-n{ fill:#17171B }
+.bd-edge{ fill:none; stroke:rgba(255,230,240,.3); stroke-width:1.4; pointer-events:none }
 .bd-z{ cursor:pointer }
-.bd-z path,.bd-z rect{ fill:rgba(255,214,232,.22); stroke:rgba(11,11,11,.5); stroke-width:.8; transition:fill .18s var(--ease-out) }
-.bd-fib line{ stroke:rgba(11,11,11,.3); stroke-width:.5; fill:none }
-.bd-det path{ fill:rgba(255,214,232,.13); stroke:rgba(11,11,11,.4); stroke-width:.7 }
-.bd-z.has path,.bd-z.has rect{ fill:rgba(255,79,163,.62) }
-.bd-z:hover path,.bd-z:hover rect{ fill:rgba(255,79,163,.78) }
-.bd-z.sel path,.bd-z.sel rect{ fill:var(--accent) }
-.bd-z.sel{ filter:drop-shadow(0 0 9px rgba(255,79,163,.8)) }
+.bd-z path,.bd-z rect{ fill:#2B2B33; stroke:rgba(255,235,245,.3); stroke-width:.75; transition:fill .18s var(--ease-out) }
+.bd-fib line{ stroke:rgba(255,240,248,.2); stroke-width:.5; fill:none }
+.bd-det path{ fill:#232329; stroke:rgba(255,235,245,.22); stroke-width:.6 }
+.bd-z.has path,.bd-z.has rect{ fill:#B62C72; stroke:rgba(255,214,232,.45) }
+.bd-z.has .bd-fib line{ stroke:rgba(255,222,240,.4) }
+.bd-z:hover path,.bd-z:hover rect{ fill:#E0409B }
+.bd-z.sel path,.bd-z.sel rect{ fill:var(--accent); stroke:rgba(255,245,250,.6) }
+.bd-z.sel .bd-fib line{ stroke:rgba(11,11,11,.35) }
+.bd-z.sel{ filter:drop-shadow(0 0 10px rgba(255,79,163,.75)) }
 .bd-z:focus-visible{ outline:none }
 .bd-z:focus-visible path,.bd-z:focus-visible rect{ fill:var(--accent-soft) }
 .bd-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center }

@@ -99,7 +99,7 @@
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.hypot(x1 - x0, y1 - y0) / 2 + 2;
     const g = node('g', { class: 'bd-fib', transform: 'rotate(' + (90 - ang).toFixed(1) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')' });
-    for (let x = cx - r; x <= cx + r; x += 2.7) g.append(node('line', { x1: x.toFixed(1), y1: (cy - r).toFixed(1), x2: x.toFixed(1), y2: (cy + r).toFixed(1) }));
+    for (let x = cx - r; x <= cx + r; x += 2.1) g.append(node('line', { x1: x.toFixed(1), y1: (cy - r).toFixed(1), x2: x.toFixed(1), y2: (cy + r).toFixed(1) }));
     return g;
   }
   function pieza(d, pts, ang, defs) {
