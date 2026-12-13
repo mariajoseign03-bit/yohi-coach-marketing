@@ -11,8 +11,8 @@
   // Dos estilos de la marca: fondo negro con rosa (principal) y fondo rosa suave con negro.
   // En el rosa suave el texto va en negro y el rosa fuerte queda solo en detalles, para que se lea bien.
   const THEMES = {
-    negro: { bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', head: '#FF4FA3', bgRGB: '11,11,11', shadow: 'rgba(0,0,0,.6)', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
-    rosa: { bg: '#FFD9EA', fg: '#0B0B0B', muted: 'rgba(11,11,11,.58)', accent: '#FF4FA3', accentText: '#D1146F', head: '#0B0B0B', bgRGB: '255,216,233', shadow: 'rgba(255,255,255,.85)', line: 'rgba(11,11,11,.16)', dot: 'rgba(11,11,11,.2)', onAccent: '#0B0B0B', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FF4FA3' },
+    negro: { bg: '#0B0B0B', fg: '#FFF9FC', muted: '#A7A7A7', accent: '#FF4FA3', accentText: '#FF6DB4', head: '#FF4FA3', bgRGB: '11,11,11', shadow: 'rgba(0,0,0,.6)', fadeMid: 'rgba(104,16,60,.9)', line: 'rgba(255,214,232,.18)', dot: 'rgba(255,214,232,.22)', onAccent: '#0B0B0B', pillBg: '#F2C76E', pillInk: '#0B0B0B', spark: '#FF6DB4' },
+    rosa: { bg: '#FFD9EA', fg: '#0B0B0B', muted: 'rgba(11,11,11,.58)', accent: '#FF4FA3', accentText: '#D1146F', head: '#0B0B0B', bgRGB: '255,216,233', shadow: 'rgba(255,255,255,.85)', fadeMid: 'rgba(255,145,197,.86)', line: 'rgba(11,11,11,.16)', dot: 'rgba(11,11,11,.2)', onAccent: '#0B0B0B', pillBg: '#0B0B0B', pillInk: '#F2C76E', spark: '#FF4FA3' },
   };
 
   const nfmt = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 });
@@ -73,11 +73,14 @@
     const dx = overX > overY ? -overX * f : -overX / 2, dy = overX > overY ? -overY / 2 : -overY * f;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
     ctx.drawImage(im, dx, dy, dw, dh);
+    // Un velo rosa suave para que la foto combine con la marca (y no quede fría o azulada).
+    ctx.fillStyle = 'rgba(255,79,163,.14)'; ctx.fillRect(0, 0, W, PH);
     let g = ctx.createLinearGradient(0, 0, 0, 330); g.addColorStop(0, 'rgba(' + T.bgRGB + ',.8)'); g.addColorStop(0.55, 'rgba(' + T.bgRGB + ',.26)'); g.addColorStop(1, 'rgba(' + T.bgRGB + ',0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 330);
-    g = ctx.createLinearGradient(0, 470, 0, PH);
-    g.addColorStop(0, 'rgba(' + T.bgRGB + ',0)'); g.addColorStop(0.42, 'rgba(' + T.bgRGB + ',.3)'); g.addColorStop(0.74, 'rgba(' + T.bgRGB + ',.88)'); g.addColorStop(1, 'rgba(' + T.bgRGB + ',1)');
-    ctx.fillStyle = g; ctx.fillRect(0, 470, W, PH - 470);
+    // El difuminado de abajo pasa por el rosa de la marca antes de llegar al fondo.
+    g = ctx.createLinearGradient(0, 430, 0, PH);
+    g.addColorStop(0, 'rgba(255,79,163,0)'); g.addColorStop(0.36, 'rgba(255,79,163,.34)'); g.addColorStop(0.7, T.fadeMid); g.addColorStop(1, 'rgba(' + T.bgRGB + ',1)');
+    ctx.fillStyle = g; ctx.fillRect(0, 430, W, PH - 430);
     ctx.restore();
   }
   const dateLabel = (iso) => { const [y, m, d] = iso.split('-').map(Number); return DIAS[new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()] + ' ' + d + ' DE ' + MESES[m - 1]; };
@@ -260,32 +263,83 @@
     [['negro', 'Negro'], ['rosa', 'Rosa suave']].forEach(([k, label]) => { themeBtns[k] = el('button', { type: 'button', class: 'rc-theme ' + k, 'aria-pressed': k === theme ? 'true' : 'false', onclick: () => setTheme(k) }, label); });
     nameBox.addEventListener('change', () => { showName = nameBox.checked; store.set('yohi_share_name', showName ? '1' : '0'); paint(); });
 
-    // ---- foto de la alumna (de su galería o de la cámara) ----
+    // ---- foto de la alumna: opcional, de su galería o sacada en el momento ----
+    // Nada de esto sale del teléfono ni se guarda en la app: la foto vive en memoria mientras ella está aquí.
     const fileIn = el('input', { type: 'file', accept: 'image/*', id: 'rc-photo', class: 'rc-file' });
-    const pickLab = el('label', { class: 'btn ghost small rc-pick', for: 'rc-photo' }, 'Poner una foto mía');
+    const pickLab = el('label', { class: 'btn ghost small', for: 'rc-photo' }, 'Elegir foto');
+    const camBtn = el('button', { class: 'btn ghost small', type: 'button', onclick: () => openCam() }, 'Sacar foto');
+    const photoBtns = el('div', { class: 'rc-row2' }, camBtn, pickLab);
     const posIn = el('input', { type: 'range', min: '0', max: '100', value: '50', class: 'rc-range', 'aria-label': 'Mover la foto' });
     const delBtn = el('button', { class: 'btn ghost small', type: 'button', onclick: () => clearPhoto() }, 'Quitar foto');
     const photoRow = el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Mover la foto'), el('div', { class: 'rc-row2' }, posIn, delBtn));
     photoRow.hidden = true;
+    // Soltar la foto anterior para no dejar memoria ocupada en el teléfono.
+    function freePhoto() {
+      if (!photo) return;
+      if (photo.close) photo.close();
+      else if (photo.tagName === 'CANVAS') { photo.width = 0; photo.height = 0; }
+      photo = null;
+    }
     function clearPhoto() {
-      if (photo && photo.close) photo.close();
-      photo = null; photoPos = 0.5; posIn.value = '50'; photoRow.hidden = true; fileIn.value = '';
-      pickLab.textContent = 'Poner una foto mía'; say(''); paint();
+      freePhoto(); photoPos = 0.5; posIn.value = '50'; photoRow.hidden = true; fileIn.value = ''; say(''); paint();
+    }
+    async function usePhoto(im) {
+      freePhoto(); photo = im; photoPos = 0.5; posIn.value = '50'; photoRow.hidden = false; say('');
+      await paint();
     }
     fileIn.addEventListener('change', async () => {
       const f = fileIn.files && fileIn.files[0];
       if (!f) return;
       if (!/^image\//.test(f.type) || f.size > 40 * 1024 * 1024) { say('Elige una foto (jpg o png) de menos de 40 MB.'); fileIn.value = ''; return; }
       say('Preparando tu foto…');
-      try {
-        const im = await openPhoto(f);
-        if (photo && photo.close) photo.close();
-        photo = im; photoPos = 0.5; posIn.value = '50'; photoRow.hidden = false;
-        pickLab.textContent = 'Cambiar foto'; say('');
-        await paint();
-      } catch { say('No pudimos abrir esa foto. Prueba con otra.'); }
+      try { await usePhoto(await openPhoto(f)); } catch { say('No pudimos abrir esa foto. Prueba con otra.'); }
       fileIn.value = '';
     });
+
+    // ---- cámara redonda, como una instantánea ----
+    let stream = null, facing = 'user';
+    const video = el('video', { class: 'rc-cam-v', playsinline: '', muted: '', autoplay: '' });
+    video.muted = true; video.playsInline = true;
+    const shotBtn = el('button', { class: 'rc-shot', type: 'button', 'aria-label': 'Sacar la foto' });
+    const cam = el('div', { class: 'rc-cam', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Sacar una foto' },
+      el('div', { class: 'rc-ring' }, video),
+      el('p', { class: 'rc-cam-hint' }, 'Acomódate dentro del círculo y toca el botón rosa.'),
+      el('div', { class: 'rc-cam-bar' },
+        el('button', { class: 'btn ghost small', type: 'button', onclick: () => closeCam() }, 'Cancelar'),
+        shotBtn,
+        el('button', { class: 'btn ghost small', type: 'button', onclick: () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); } }, 'Girar')));
+    cam.hidden = true;
+    function stopCam() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } try { video.srcObject = null; } catch { /* nada */ } }
+    // La cámara se cuelga del body: dentro de la página quedaría por debajo de la barra de abajo.
+    function closeCam() { stopCam(); cam.hidden = true; if (cam.parentNode) cam.remove(); document.body.classList.remove('rc-noscroll'); }
+    async function startCam() {
+      stopCam();
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }); }
+      catch { return false; }
+      video.srcObject = stream; video.classList.toggle('mirror', facing === 'user');
+      try { await video.play(); } catch { /* algunos navegadores ya lo reproducen solos */ }
+      return true;
+    }
+    async function openCam() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Aquí no se puede abrir la cámara. Toca «Elegir foto» y saca la foto desde ahí.'); return; }
+      say(''); document.body.append(cam); cam.hidden = false; document.body.classList.add('rc-noscroll');
+      if (!(await startCam())) { closeCam(); say('No pudimos usar la cámara. Dale permiso al navegador, o toca «Elegir foto».'); }
+    }
+    shotBtn.addEventListener('click', async () => {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (!stream || !vw) return;
+      const src = Math.min(vw, vh), size = Math.min(src, 1200);
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      const g = c.getContext('2d');
+      if (facing === 'user') { g.translate(size, 0); g.scale(-1, 1); } // la cámara de adelante se ve en espejo
+      g.drawImage(video, (vw - src) / 2, (vh - src) / 2, src, src, 0, 0, size, size);
+      closeCam();
+      await usePhoto(c);
+    });
+    // Si se va de la página o cambia de app, se apaga la cámara.
+    const offCam = () => { if (!cam.hidden) closeCam(); };
+    addEventListener('pagehide', offCam); addEventListener('hashchange', offCam);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) offCam(); });
     // Mientras mueve la barra solo se vuelve a dibujar cuando el dibujo anterior terminó.
     let moving = false, pending = false;
     async function repaintPos() {
@@ -334,7 +388,8 @@
         el('div', { class: 'rc-frame' }, img),
         el('div', { class: 'rc-ctl' },
           el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Estilo'), el('div', { class: 'rc-themes' }, themeBtns.negro, themeBtns.rosa)),
-          fileIn, pickLab, photoRow,
+          el('div', { class: 'rc-row' }, el('span', { class: 'rc-lab' }, 'Foto (opcional)'), photoBtns),
+          fileIn, photoRow,
           el('label', { class: 'rc-check', for: 'rc-name' }, nameBox, el('span', {}, 'Mostrar mi nombre')),
           el('button', { class: 'btn rc-share', type: 'button', onclick: share }, 'Compartir'),
           el('p', { class: 'rc-hint muted' }, 'Se abre el menú de tu teléfono: Instagram, WhatsApp o donde quieras.'),
