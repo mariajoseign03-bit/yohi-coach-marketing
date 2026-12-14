@@ -1,6 +1,6 @@
 /* Estilos compartidos del portal de Yohi Coach (alumnos, admin, legal) */
 :root{
-  --bg:#0B0B0B; --negro:#111111; --surface:#191919; --fg:#FFF9FC; --muted:#A7A7A7;
+  --bg:#000000; --negro:#000000; --surface:#191919; --fg:#FFF9FC; --muted:#A7A7A7;
   --accent:#FF4FA3; --accent-text:#FF6DB4; --accent-soft:#FFD6E8; --on-accent:#0B0B0B;
   --gold:#F2C76E; --gold-light:#FFF0C2;
   --green:#4ADE80; --green-soft:rgba(74,222,128,.15); --red:#FF6B6B;
