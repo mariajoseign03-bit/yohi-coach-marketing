@@ -4,7 +4,7 @@
 (function () {
   /* El cuerpo es la lámina de la marca, en ocho posiciones de giro. Encima van las zonas
      tocables de cada ángulo: al arrastrar, el cuerpo da la vuelta completa. */
-  const VB = { w: 600, h: 1960, cx: 300 };
+  const VB = { w: 700, h: 1960, cx: 350 };
   const PASOS = [0, 45, 90, 135, 180, 225, 270, 315];
   const ARCH = { 0: '000', 45: '045', 90: '090', 135: '135', 180: '180', 225: '135', 270: '090', 315: '045' };
   const ESPEJO = { 225: 1, 270: 1, 315: 1 };
