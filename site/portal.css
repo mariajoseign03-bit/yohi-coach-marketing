@@ -1,6 +1,6 @@
 /* Estilos compartidos del portal de Yohi Coach (alumnos, admin, legal) */
 :root{
-  --bg:#0B0B0B; --surface:#191919; --fg:#FFF9FC; --muted:#A7A7A7;
+  --bg:#0B0B0B; --negro:#111111; --surface:#191919; --fg:#FFF9FC; --muted:#A7A7A7;
   --accent:#FF4FA3; --accent-text:#FF6DB4; --accent-soft:#FFD6E8; --on-accent:#0B0B0B;
   --gold:#F2C76E; --gold-light:#FFF0C2;
   --green:#4ADE80; --green-soft:rgba(74,222,128,.15); --red:#FF6B6B;
@@ -32,7 +32,7 @@ p{ margin:0 0 12px }
 .btn:active{ transform:scale(.97) }
 .btn.ghost{ background:transparent; color:var(--fg); border:1.5px solid rgba(255,214,232,.35); box-shadow:none }
 .btn.small{ min-height:44px; padding:0 18px; font-size:12.5px }
-.card{ background:rgba(25,25,25,.82); border:1px solid rgba(255,214,232,.12); border-radius:24px; padding:22px }
+.card{ background:var(--negro); border:1px solid rgba(255,214,232,.12); border-radius:24px; padding:22px }
 .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px }
 .chip{ display:inline-flex; align-items:center; padding:6px 12px; border-radius:999px; font:800 12px/1 var(--f-text);
   background:rgba(255,79,163,.16); border:1px solid rgba(255,109,180,.45); color:var(--accent-soft) }
@@ -588,14 +588,14 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 /* Plan + próxima sesión */
 .tiles{ display:grid; grid-template-columns:1fr 1fr; gap:12px }
 .tiles.one{ grid-template-columns:1fr }
-.tile{ background:rgba(25,25,25,.82); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:16px; display:grid; gap:6px; align-content:start; text-decoration:none; color:inherit; min-width:0 }
+.tile{ background:var(--surface); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:16px; display:grid; gap:6px; align-content:start; text-decoration:none; color:inherit; min-width:0 }
 .tile .kick{ font-size:12px }
 .tile-big{ font:400 28px/1.05 var(--f-display); letter-spacing:.02em; text-transform:uppercase }
 .tile-big.sm{ font-size:21px }
 .tile small{ color:var(--muted); font-size:12.5px; font-weight:600; line-height:1.4 }
 .tile-link{ color:var(--accent-text); font-weight:800; font-size:12.5px }
 /* Nota / hito */
-.note-card{ display:flex; gap:12px; align-items:flex-start; background:rgba(25,25,25,.82); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:16px }
+.note-card{ display:flex; gap:12px; align-items:flex-start; background:var(--surface); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:16px }
 .note-card img{ flex:0 0 40px; width:40px; height:40px; border-radius:50%; object-fit:cover; border:1.5px solid var(--accent) }
 .note-card .kick{ font-size:12px }
 /* Rutina: pestañas por día */
@@ -607,7 +607,7 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 .day-tab.on .day-count{ background:rgba(11,11,11,.18); color:#0B0B0B }
 .day-tab.done:not(.on){ color:var(--green); border-color:rgba(74,222,128,.4) }
 .day-panel .training-exercises{ display:grid; gap:10px }
-.day-panel .exercise{ background:rgba(25,25,25,.82); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:14px 16px }
+.day-panel .exercise{ background:var(--surface); border:1px solid rgba(255,214,232,.12); border-radius:22px; padding:14px 16px }
 .day-panel .exercise.open{ border-color:rgba(255,109,180,.55); box-shadow:0 10px 30px -14px rgba(255,79,163,.35) }
 .day-panel .exercise.done{ border-color:rgba(74,222,128,.3) }
 /* Temporizador compacto */
@@ -632,7 +632,7 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 /* ===== Rediseño panel de Yohi: barra inferior + vista Hoy ===== */
 .tab-badge{ position:absolute; top:2px; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--accent); color:var(--on-accent); font:800 10.5px/18px var(--f-text); text-align:center }
 .todo-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px }
-.todo{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:2px 12px; padding:16px; border-radius:22px; background:linear-gradient(155deg,rgba(255,79,163,.3),rgba(25,25,25,.9)); border:1px solid rgba(255,109,180,.5); color:var(--fg); text-decoration:none }
+.todo{ display:grid; grid-template-columns:auto 1fr; align-items:center; gap:2px 12px; padding:16px; border-radius:22px; background:linear-gradient(155deg,rgba(255,79,163,.3),var(--surface)); border:1px solid rgba(255,109,180,.5); color:var(--fg); text-decoration:none }
 .todo-ic{ grid-row:span 2; font-size:26px }
 .todo-n{ font:400 34px/1 var(--f-display) }
 .todo span:last-child{ font-size:13px; font-weight:700; color:var(--accent-soft) }
@@ -653,7 +653,7 @@ textarea:focus-visible{ outline:none; border-color:var(--accent); box-shadow:0 0
 .conn summary small{ font:600 12px/1 var(--f-text); letter-spacing:0; text-transform:none; margin-right:6px }
 .conn[open]{ padding-bottom:10px }
 .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0 16px }
-.stat{ background:rgba(25,25,25,.82); border:1px solid rgba(255,214,232,.12); border-radius:20px; padding:14px; display:grid; gap:3px; align-content:start; min-width:0 }
+.stat{ background:var(--surface); border:1px solid rgba(255,214,232,.12); border-radius:20px; padding:14px; display:grid; gap:3px; align-content:start; min-width:0 }
 .stat .kick{ font-size:11px }
 .stat strong{ font:400 26px/1.05 var(--f-display); letter-spacing:.02em; text-transform:uppercase; overflow-wrap:anywhere }
 .stat small{ color:var(--muted); font-size:12px; font-weight:600 }
